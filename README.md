@@ -1,0 +1,20 @@
+# Jogo da memória em C
+
+Trabalho de Algoritmos II do curso de Engenharia de Software da UTFPR, campus Dois Vizinhos. O jogo de terminal é individual e oferece tabuleiros de 18, 20 ou 22 cartas.
+
+## Como testar no Windows
+
+1. Baixe o arquivo [memoria.exe](memoria.exe) e execute-o em uma pasta onde você possa salvar arquivos.
+2. No menu, selecione **1 — Novo Jogo** e escolha o tamanho do tabuleiro.
+3. Digite as posições de duas cartas, uma por vez. Depois de ver as duas faces, pressione **Enter** para resolver a rodada.
+
+O jogo salva automaticamente após cada rodada intermediária. Ao encontrar o último par, você pode gravar o resultado final. Use **2 — Recarregar partida** no menu inicial para retomar uma partida salva.
+
+O fonte está em [memoria.c](memoria.c). As instruções de compilação e os casos de teste estão em [TESTAR.md](TESTAR.md).
+
+## Documentação
+
+- [Enunciado original](00-enunciado-original.md)
+- [Requisitos e decisões](01-requisitos.md)
+- [Roadmap de desenvolvimento](02-roadmap.md)
+- [Lógica comentada em C](03-logica-comentada.md)
