@@ -8,10 +8,12 @@ O Controle Inteligente de Aplicativos do Windows bloqueou o executável nesta m�
 
 ## Como jogar
 
-1. Escolha **1 — Novo Jogo**. No menu seguinte, **1** abre 18 cartas, **2** abre 20 e **3** abre 22.
+1. Escolha **1 — Novo Jogo**. Selecione **1 — Solo** ou **2 — Contra o computador**. No menu de tamanhos, **1** abre 18 cartas, **2** abre 20 e **3** abre 22.
 2. Digite o número de uma posição e pressione Enter. O verso é `[?]` e a face é uma letra. Escolha outra posição com o mesmo procedimento.
 3. Com as duas faces visíveis, pressione Enter para resolver a jogada. Letras iguais retiram o par e somam 5 pontos a quem jogou. Letras diferentes voltam a ficar ocultas e descontam 1 ponto. O jogo salva automaticamente ao concluir cada rodada intermediária.
-4. No menu inicial, escolha **2 — Recarregar partida**, leia a lista e digite o número desejado. Cada jogo tem seu arquivo `partida-N.bin` na pasta da execução. Novos salvamentos da mesma partida atualizam o mesmo número. Apenas os arquivos da versão individual aparecem na lista.
+4. No menu inicial, escolha **2 — Recarregar partida**, leia a lista e digite o número desejado. Cada jogo tem seu arquivo `partida-N.bin` na pasta da execução. Novos salvamentos da mesma partida atualizam o mesmo número.
+
+Contra o computador, o salvamento automático ocorre depois das jogadas do jogador e do computador. Ao recarregar, o jogo restaura o tabuleiro e os dois placares. O computador volta a aprender as posições das cartas conforme elas aparecem.
 
 ## Decisões provisórias para testar
 
@@ -24,5 +26,6 @@ O protótipo usa 2 linhas × 11 colunas para 22 cartas e permite que o primeiro 
 - Conclua uma rodada, abra uma carta na rodada seguinte, saia e recarregue a partida. Confira o placar salvo e que a carta aberta voltou a ficar oculta.
 - Conclua uma rodada em outra partida com um tamanho diferente. Confira que ambas aparecem no menu e carregue a mais antiga.
 - Encontre o último par e confira os pontos finais. Escolha **Não** e recarregue a partida para conferir que falta o último par. Complete o par novamente, escolha **Sim** e recarregue para conferir o resultado final. Use **Jogar novamente** para verificar o placar inicial em zero.
+- No modo contra o computador, conclua uma rodada e confira as escolhas do computador. Saia e recarregue a partida para conferir os dois placares e jogar primeiro. Se o computador encontrar o último par, confira o resultado e o vencedor.
 
 A interface gráfica com Allegro 5 está prevista para a etapa posterior à validação da lógica no terminal.

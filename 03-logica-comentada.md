@@ -24,7 +24,7 @@ A quantidade vem do caso escolhido. Se a função devolver zero, o programa exib
 
 ## Registro do jogador
 
-`Partida` guarda um único registro `Pessoa jogador`. A função `resolver` recebe um ponteiro para a partida e atualiza `p->jogador.pontos`.
+`Partida` guarda os registros `jogador` e `computador`, ambos do tipo `Pessoa`. A função `resolver` recebe um ponteiro para a partida e outro para o registro de quem fez a jogada. No modo solo, o registro usado é sempre `jogador`.
 
 ## Da posição escolhida ao resultado do turno
 
@@ -39,7 +39,7 @@ if (matriz[linha1][coluna1].id_par == matriz[linha2][coluna2].id_par) {
     matriz[linha2][coluna2].encontrada = 1;
 
     // Somar os pontos de um acerto uma única vez pelo par encontrado.
-    p->jogador.pontos += 5;
+    quem->pontos += 5;
 } else {
     // Aplicar a penalidade de 1 ponto ao jogador e, após mostrar as faces,
     // voltar a ocultar as duas cartas para a próxima jogada.
@@ -49,6 +49,8 @@ if (matriz[linha1][coluna1].id_par == matriz[linha2][coluna2].id_par) {
 O ramo de erro descreve o comportamento a implementar. O desconto por erro é de 1 ponto. O que fazer quando o saldo já é zero depende da confirmação do grupo.
 
 Ao resolver o par, zerar as duas escolhas. Se ainda houver pares, salvar automaticamente com o placar atualizado. O último par leva à pontuação final. Em seguida, o `switch` da função `oferecer_salvar_final` interpreta a escolha de gravar o resultado.
+
+No modo contra o computador, cada carta revelada é registrada em `memoria[posicao - 1]`. O valor zero indica uma carta desconhecida. A escolha de pares aproveita essas posições ou sorteia cartas ainda disponíveis. O jogo salva após as duas jogadas da rodada.
 
 ## O que explicar em cada parte
 

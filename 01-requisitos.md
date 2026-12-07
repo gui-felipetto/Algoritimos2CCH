@@ -28,7 +28,9 @@ O [enunciado original](00-enunciado-original.md) é a referência para o trio. E
 
 ## Decisões confirmadas pelo grupo
 
-Uma pessoa joga a partida inteira com um único placar. Cada acerto soma 5 pontos e cada erro desconta 1. Cada rodada intermediária é salva automaticamente, após um acerto ou erro. A escolha **Salvar o resultado final?** aparece quando o jogador encontra todos os pares. Se escolher **Não**, o arquivo conserva o progresso da rodada anterior. O menu permite escolher entre diferentes partidas individuais salvas. Sair no meio de uma rodada descarta as jogadas feitas desde o último salvamento. Uma partida que nunca foi salva deve ser iniciada novamente.
+No modo solo, uma pessoa joga a partida inteira com um único placar. Cada acerto soma 5 pontos e cada erro desconta 1. Cada rodada intermediária é salva automaticamente, após um acerto ou erro. A escolha **Salvar o resultado final?** aparece quando todos os pares são encontrados. Se escolher **Não**, o arquivo conserva o progresso da rodada anterior. O menu permite escolher entre as partidas salvas. Sair no meio de uma rodada descarta as jogadas feitas desde o último salvamento. Uma partida que nunca foi salva deve ser iniciada novamente.
+
+A versão de testes também oferece o modo **Contra o computador**, com uma pessoa e um adversário controlado pelo jogo. Nesse modo, os dois lados alternam jogadas e têm placares próprios. O salvamento automático ocorre quando a vez volta ao jogador, se ainda houver pares.
 
 Na escolha do tamanho, exibir as opções **1 — 18 cartas**, **2 — 20 cartas** e **3 — 22 cartas**. O `default` do menu informa que a opção não existe.
 
