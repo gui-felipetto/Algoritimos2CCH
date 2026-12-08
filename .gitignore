@@ -1,2 +1,5 @@
 partida.bin
 partida-*.bin
+partida-*.bak
+partida-*.tmp
+partidas.txt

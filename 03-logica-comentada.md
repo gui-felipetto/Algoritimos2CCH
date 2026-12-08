@@ -52,6 +52,8 @@ Ao resolver o par, zerar as duas escolhas. Se ainda houver pares, salvar automat
 
 No modo contra o computador, cada carta revelada é registrada em `memoria[posicao - 1]`. O valor zero indica uma carta desconhecida. A escolha de pares aproveita essas posições ou sorteia cartas ainda disponíveis. O jogo salva após as duas jogadas da rodada.
 
+A função `entrada` recebe o maior número permitido naquele menu ou tabuleiro. Ela lê uma linha com `fgets` e confere o valor antes de convertê-lo em `int`. Na vez do computador, as duas cartas ficam visíveis enquanto a função espera a confirmação com Enter.
+
 ## O que explicar em cada parte
 
 | Trecho do fonte | Pergunta que o comentário deve responder |
@@ -78,6 +80,8 @@ if (fwrite(&matriz[linha][coluna].id_par,
 ```
 
 O exemplo mostra um único campo. O arquivo completo também precisa guardar o estado das cartas, o placar e os pares encontrados. Cada partida usa um arquivo numerado. Um ponteiro contém um endereço da execução atual. Para recuperar o tabuleiro depois de fechar o programa, gravar os valores das cartas e alocar memória novamente na leitura.
+
+O menu de recarga lê os números em `partidas.txt` com `fgets`. O conteúdo da partida continua no arquivo binário. Para atualizar esse arquivo, o jogo grava uma cópia temporária, fecha o arquivo e usa `rename` para colocá-lo no lugar. Se o sistema exigir que o destino esteja livre, a versão anterior fica em um arquivo de reserva até a troca terminar. O número de uma partida nova só entra no índice depois que o arquivo binário está no lugar.
 
 ## Revisão final pelo trio
 

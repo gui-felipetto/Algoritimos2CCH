@@ -2,6 +2,8 @@
 
 Abra [memoria.c](memoria.c) no Dev-C++ e pressione **F11** para compilar e executar. O menu deve aparecer no terminal. Se estiver usando o PowerShell em uma máquina que permite executar o programa, abra o terminal na pasta do jogo e digite `.\memoria.exe`.
 
+No Linux, compile com `gcc memoria.c -o memoria` e execute com `./memoria`.
+
 ### Se aparecer o erro 4551
 
 O Controle Inteligente de Aplicativos do Windows bloqueou o executável nesta máquina antes de abrir o menu. A Microsoft informa que esse recurso não oferece exceção por aplicativo. Para testar com a proteção ativa, use outro computador que permita executar programas compilados no Dev-C++. [Documentação da Microsoft](https://support.microsoft.com/en-gb/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions).
@@ -13,7 +15,9 @@ O Controle Inteligente de Aplicativos do Windows bloqueou o executável nesta m�
 3. Com as duas faces visíveis, pressione Enter para resolver a jogada. Letras iguais retiram o par e somam 5 pontos a quem jogou. Letras diferentes voltam a ficar ocultas e descontam 1 ponto. O jogo salva automaticamente ao concluir cada rodada intermediária.
 4. No menu inicial, escolha **2 — Recarregar partida**, leia a lista e digite o número desejado. Cada jogo tem seu arquivo `partida-N.bin` na pasta da execução. Novos salvamentos da mesma partida atualizam o mesmo número.
 
-Contra o computador, o salvamento automático ocorre depois das jogadas do jogador e do computador. Ao recarregar, o jogo restaura o tabuleiro e os dois placares. O computador volta a aprender as posições das cartas conforme elas aparecem.
+Contra o computador, as duas cartas escolhidas ficam visíveis até você pressionar **Enter**. Use **M** ou **S** para sair dessa rodada e retomar do último salvamento. A gravação automática ocorre depois das duas jogadas, quando ainda há pares. A recarga restaura o tabuleiro e os dois placares. O computador volta a aprender as posições conforme as cartas aparecem.
+
+O arquivo `partidas.txt` guarda um número de partida por linha. O número só entra no índice depois que o arquivo binário é gravado. Se a gravação falhar, a tentativa seguinte pode usar o mesmo número. O jogo reconhece a sequência anterior de arquivos a partir de `partida-1.bin`, mesmo sem índice. Se uma cópia antiga tiver lacunas na numeração, crie o índice com os números dos arquivos que você quer recuperar.
 
 ## Decisões provisórias para testar
 
