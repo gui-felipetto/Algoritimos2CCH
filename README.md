@@ -10,11 +10,13 @@ Trabalho de Algoritmos II do curso de Engenharia de Software da UTFPR, campus Do
 
 O jogo salva automaticamente após cada rodada intermediária. Ao encontrar o último par, você pode gravar o resultado final. Use **2 — Recarregar partida** no menu inicial para retomar uma partida salva.
 
-O fonte está em [memoria.c](memoria.c). As instruções de compilação e os casos de teste estão em [TESTAR.md](TESTAR.md).
+As regras da partida e a interface de terminal estão em [memoria_cod.c](memoria_cod.c). As instruções de compilação e os casos de teste estão em [TESTAR.md](TESTAR.md).
 
 ## Versão gráfica em Allegro 5
 
 No Windows, execute [jogar-allegro.cmd](jogar-allegro.cmd) com o Allegro 5 instalado no ambiente UCRT64 do MSYS2. O verso da carta mostra o número da posição. Ao clicar, a face mostra a letra. [Instalação e controles](docs/visual-allegro.md).
+
+As telas ficam em [memoria_allegro.c](memoria_allegro.c). As duas versões usam as mesmas funções de `memoria_cod.c` para o tabuleiro, a pontuação, o computador e os salvamentos. O cabeçalho [memoria.h](memoria.h) declara essas funções e seus tipos.
 
 ## Documentação
 

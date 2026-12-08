@@ -1,3 +1,4 @@
+/* Lógica compartilhada do jogo da memória e interface de terminal. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

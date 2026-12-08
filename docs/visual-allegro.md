@@ -1,6 +1,6 @@
 # Interface do jogo em Allegro 5
 
-A branch `codex/allegro5` parte da tag `v1.0.0-terminal`. A janela usa a lógica em C para preparar o tabuleiro, conferir pares, pontuar, jogar contra o computador e gravar as partidas.
+A branch `allegro5` parte da tag `v1.0.0-terminal`. A janela usa a lógica em C para preparar o tabuleiro, conferir pares, pontuar, jogar contra o computador e gravar as partidas.
 
 ## Telas e controles
 
@@ -16,7 +16,7 @@ O desenho aprovado usa fundo escuro e cartas retangulares. O verso azul tem o n�
 
 ## Implementação e teste
 
-1. Expor em `memoria.h` as funções de `memoria.c` que o Allegro usa para manipular a matriz, os placares e os arquivos. Preservar a compilação direta de `memoria.c` para o terminal.
+1. Usar `memoria.h` para compartilhar as funções de `memoria_cod.c` que manipulam a matriz, os placares e os arquivos. Compilar somente `memoria_cod.c` para a versão de terminal e os dois fontes C para a versão gráfica.
 2. Em `memoria_allegro.c`, ligar o mouse, o teclado e o fechamento da janela às telas. Exibir a jogada do computador até a confirmação do jogador.
 3. Testar os três tamanhos, os dois modos, a recarga, o retorno ao menu e a confirmação de salvamento no último par.
 

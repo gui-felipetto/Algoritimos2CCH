@@ -13,4 +13,4 @@ Ao trabalhar no jogo, use os conceitos da disciplina: funções, ponteiros, regi
 
 Em um aplicativo com o servidor MCP conectado, chame `ler_contexto_projeto` para obter este guia, o enunciado original e os três documentos na versão que estiver no disco. Para configurar o servidor, consulte o [guia do MCP](MCP.md).
 
-A versão de terminal está em [memoria.c](memoria.c). O [guia de testes](TESTAR.md) explica como executar e registra as decisões provisórias desta versão.
+A lógica do jogo e a versão de terminal estão em [memoria_cod.c](memoria_cod.c). A interface gráfica está em [memoria_allegro.c](memoria_allegro.c) e usa as mesmas funções da partida. O [guia de testes](TESTAR.md) explica como executar e registra as decisões provisórias desta versão.
