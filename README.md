@@ -14,7 +14,7 @@ As regras da partida e a interface de terminal estão em [memoria_cod.c](memoria
 
 ## Versão gráfica em Allegro 5
 
-No Windows, execute [jogar-allegro.cmd](jogar-allegro.cmd) com o Allegro 5 instalado no ambiente UCRT64 do MSYS2. O verso da carta mostra o número da posição. Ao clicar, a face mostra a letra. [Instalação e controles](docs/visual-allegro.md).
+No Windows, execute `jogar-allegro.cmd` com o Allegro 5 instalado no ambiente UCRT64 do MSYS2. Depois da primeira abertura, você também pode abrir `memoria_allegro.exe` diretamente, com as DLLs na mesma pasta. O verso da carta mostra o número da posição. Ao clicar, a face mostra a letra. [Instalação e controles](docs/visual-allegro.md).
 
 As telas ficam em [memoria_allegro.c](memoria_allegro.c). As duas versões usam as mesmas funções de `memoria_cod.c` para o tabuleiro, a pontuação, o computador e os salvamentos. O cabeçalho [memoria.h](memoria.h) declara essas funções e seus tipos.
 

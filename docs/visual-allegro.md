@@ -22,7 +22,7 @@ O desenho aprovado usa fundo escuro e cartas retangulares. O verso azul tem o n�
 
 ## Como abrir no Windows
 
-Com o Allegro 5 e o GCC instalados no MSYS2 UCRT64, abra [jogar-allegro.cmd](../jogar-allegro.cmd). O lançador compila o jogo na primeira abertura e inicia a janela. Execute `jogar-allegro.cmd --compilar` depois de editar o fonte. O lançador usa `C:\msys64` por padrão. Para outra instalação, configure `MSYS2_ROOT` com o caminho correspondente.
+Com o Allegro 5 e o GCC instalados no MSYS2 UCRT64, abra [jogar-allegro.cmd](../jogar-allegro.cmd). O lançador compila o jogo na primeira abertura, copia as DLLs e inicia a janela. Depois, você também pode abrir `memoria_allegro.exe` diretamente, com as DLLs ao lado dele. Execute `jogar-allegro.cmd --compilar` depois de editar o fonte. O lançador usa `C:\msys64` por padrão. Para outra instalação, configure `MSYS2_ROOT` com o caminho correspondente.
 
 Para preparar o ambiente em outro computador, instale o MSYS2 e execute no terminal **MSYS2 UCRT64**.
 
