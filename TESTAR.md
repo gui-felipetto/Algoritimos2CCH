@@ -2,7 +2,7 @@
 
 Abra [memoria.c](memoria.c) no Dev-C++ e pressione **F11** para compilar e executar. O menu deve aparecer no terminal. Se estiver usando o PowerShell em uma máquina que permite executar o programa, abra o terminal na pasta do jogo e digite `.\memoria.exe`.
 
-No Linux, compile com `gcc memoria.c -o memoria` e execute com `./memoria`.
+Mantenha `memoria.c` e `memoria.h` na mesma pasta. No Linux, compile com `gcc memoria.c -o memoria` e execute com `./memoria`.
 
 ### Se aparecer o erro 4551
 

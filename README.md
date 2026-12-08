@@ -12,6 +12,10 @@ O jogo salva automaticamente após cada rodada intermediária. Ao encontrar o ú
 
 O fonte está em [memoria.c](memoria.c). As instruções de compilação e os casos de teste estão em [TESTAR.md](TESTAR.md).
 
+## Versão gráfica em Allegro 5
+
+No Windows, execute [jogar-allegro.cmd](jogar-allegro.cmd) com o Allegro 5 instalado no ambiente UCRT64 do MSYS2. O verso da carta mostra o número da posição. Ao clicar, a face mostra a letra. [Instalação e controles](docs/visual-allegro.md).
+
 ## Documentação
 
 - [Enunciado original](00-enunciado-original.md)

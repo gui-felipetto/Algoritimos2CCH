@@ -3,3 +3,4 @@ partida-*.bin
 partida-*.bak
 partida-*.tmp
 partidas.txt
+memoria_allegro.exe
