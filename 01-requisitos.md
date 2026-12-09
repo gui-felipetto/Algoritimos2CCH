@@ -32,6 +32,8 @@ No modo solo, uma pessoa joga a partida inteira com um único placar. Cada acert
 
 A versão de testes também oferece o modo **Contra o computador**, com uma pessoa e um adversário controlado pelo jogo. Os dois lados alternam jogadas e têm placares próprios. As duas posições são gravadas antes de o par aparecer. Se sair antes de confirmar, a recarga mantém a vez, o par e o placar anterior à confirmação. O último par abre a opção de gravar o resultado final.
 
+Na tela final, o jogo exibe o resultado da última jogada e espera a escolha **Salvar** ou **Não salvar** antes de voltar ao menu ou sair.
+
 Na escolha do tamanho, exibir as opções **1 — 18 cartas**, **2 — 20 cartas** e **3 — 22 cartas**. O `default` do menu informa que a opção não existe.
 
 Formatos confirmados da matriz (linhas × colunas): **18 cartas em 6 × 3** e **20 cartas em 5 × 4**.

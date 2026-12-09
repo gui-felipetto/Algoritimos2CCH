@@ -38,10 +38,12 @@ typedef struct {
     Partida partida;
     ALLEGRO_FONT *fonte;
     Botao botoes[MAX_CARTAS + 8];
+    Pagina pagina;
     int total_botoes, modo, indice, tem_salvos, perguntar_gravacao, rodando;
     int par_a_gravar; // Impede revelar o par se houve falha na gravação.
     int mouse_x, mouse_y;
     const char *aviso;
+    const char *ultima_jogada;
 } Jogo;
 
 // Converte os três valores RGB para o tipo de cor do Allegro.
@@ -140,19 +142,25 @@ static int resumir_salvo(const Partida *p, void *dados) {
     return 1;
 }
 
-// Lista os salvamentos da página e oferece botões para navegar e recarregar.
+// Lê a página quando o jogador entra na lista ou muda de página.
+static void carregar_pagina(Jogo *j, int indice) {
+    j->indice = indice;
+    j->pagina = (Pagina){0};
+    j->pagina.pular = indice;
+    visitar_salvos(resumir_salvo, &j->pagina);
+}
+
+// Desenha os resumos já lidos e oferece botões para navegar e recarregar.
 static void tela_salvos(Jogo *j) {
-    Pagina pagina = {0};
+    const Pagina *pagina = &j->pagina;
     int i;
-    pagina.pular = j->indice;
-    visitar_salvos(resumir_salvo, &pagina);
     titulo(j, "Partidas salvas");
-    if (!pagina.total)
+    if (!pagina->total)
         texto(j, LARGURA / 2, 310, 2, ALLEGRO_ALIGN_CENTER,
               cor(188, 205, 226), "Nenhuma partida nesta página.");
     // Cria um botão clicável para cada partida da página.
-    for (i = 0; i < pagina.total; i++) {
-        Resumo r = pagina.itens[i];
+    for (i = 0; i < pagina->total; i++) {
+        Resumo r = pagina->itens[i];
         char rotulo[112];
         if (r.modo == 2)
             snprintf(rotulo, sizeof rotulo, "#%d   %d cartas   Contra PC   %d x %d",
@@ -164,7 +172,7 @@ static void tela_salvos(Jogo *j) {
     }
     if (j->indice)
         botao(j, (Retangulo){244, 605, 145, 48}, "Anterior", ANTERIOR, 0, 0);
-    if (pagina.tem_mais)
+    if (pagina->tem_mais)
         botao(j, (Retangulo){651, 605, 145, 48}, "Próxima", PROXIMA, 0, 0);
     botao(j, (Retangulo){450, 605, 140, 48}, "Voltar", VOLTAR, 0, 0);
 }
@@ -247,6 +255,8 @@ static void tela_final(Jogo *j) {
     } else snprintf(resultado, sizeof resultado, "Pontuação final %d", p->jogador.pontos);
     titulo(j, titulo_final);
     texto(j, LARGURA / 2, 224, 3, ALLEGRO_ALIGN_CENTER, cor(164, 200, 252), resultado);
+    if (j->ultima_jogada)
+        texto(j, LARGURA / 2, 272, 2, ALLEGRO_ALIGN_CENTER, cor(228, 235, 247), j->ultima_jogada);
     if (j->perguntar_gravacao) {
         texto(j, LARGURA / 2, 314, 2, ALLEGRO_ALIGN_CENTER, cor(228, 235, 247),
               "Salvar o resultado final?");
@@ -299,6 +309,7 @@ static void abrir_tabuleiro(Jogo *j) {
     j->tela = TABULEIRO;
     j->etapa = ESCOLHENDO;
     j->aviso = NULL;
+    j->ultima_jogada = NULL;
     j->par_a_gravar = 0;
     if (p->vez_computador) {
         j->etapa = PAR_COMPUTADOR;
@@ -315,6 +326,7 @@ static void finalizar_jogada(Jogo *j, const char *aviso) {
     if (terminou(&j->partida)) {
         j->tela = FINAL;
         j->perguntar_gravacao = 1;
+        j->ultima_jogada = aviso;
         j->aviso = NULL;
     } else {
         int salvou = salvar(&j->partida);
@@ -342,8 +354,16 @@ static void confirmar(Jogo *j) {
     }
 }
 
+// Pede uma escolha explícita antes de abandonar o resultado final.
+static int pode_sair_da_tela(Jogo *j) {
+    if (j->tela != FINAL || !j->perguntar_gravacao) return 1;
+    j->aviso = "Escolha Salvar ou Não salvar para continuar.";
+    return 0;
+}
+
 // Volta do tamanho para o modo. Nas outras telas, retorna ao início.
 static void voltar(Jogo *j) {
+    if (!pode_sair_da_tela(j)) return;
     if (j->tela == TAMANHO) {
         j->aviso = NULL;
         j->tela = MODO;
@@ -355,8 +375,14 @@ static void clicar(Jogo *j, Acao acao, int valor) {
     Partida *p = &j->partida;
     switch (acao) {
         case NOVO: liberar(p); j->aviso = NULL; j->tela = MODO; break;
-        case ABRIR_SALVOS: j->indice = 0; j->aviso = NULL; j->tela = SALVOS; break;
-        case SAIR: j->rodando = 0; break;
+        case ABRIR_SALVOS:
+            carregar_pagina(j, 0);
+            j->aviso = NULL;
+            j->tela = SALVOS;
+            break;
+        case SAIR:
+            if (pode_sair_da_tela(j)) j->rodando = 0;
+            break;
         case VOLTAR: voltar(j); break;
         case DEFINIR_MODO: j->modo = valor; j->aviso = NULL; j->tela = TAMANHO; break;
         case INICIAR: {
@@ -382,8 +408,8 @@ static void clicar(Jogo *j, Acao acao, int valor) {
             }
             break;
         case CONFIRMAR: confirmar(j); break;
-        case ANTERIOR: j->indice -= SALVOS_POR_PAGINA; break;
-        case PROXIMA: j->indice += SALVOS_POR_PAGINA; break;
+        case ANTERIOR: carregar_pagina(j, j->indice - SALVOS_POR_PAGINA); break;
+        case PROXIMA: carregar_pagina(j, j->indice + SALVOS_POR_PAGINA); break;
         case GRAVAR:
             if (salvar(p)) {
                 j->aviso = "Resultado salvo.";
@@ -436,7 +462,7 @@ int main(void) {
         ALLEGRO_EVENT evento;
         desenhar(&j);
         al_wait_for_event(fila, &evento);
-        if (evento.type == ALLEGRO_EVENT_DISPLAY_CLOSE) j.rodando = 0;
+        if (evento.type == ALLEGRO_EVENT_DISPLAY_CLOSE) clicar(&j, SAIR, 0);
         else if (evento.type == ALLEGRO_EVENT_MOUSE_AXES) {
             j.mouse_x = evento.mouse.x;
             j.mouse_y = evento.mouse.y;

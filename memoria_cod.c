@@ -317,7 +317,7 @@ static int carregar(Partida *p, const char *nome) {
     DadosSalvos d;
     char marca[4];
     int pos, total, contagem[11] = {0}, retiradas[11] = {0}, ok = 0;
-    int modo, pontos_pc = 0, vez_pc = 0;
+    int modo, pontos_pc = 0, vez_pc = 0, pares_encontrados = 0, pares_necessarios;
     int escolhas[2] = {0};
     size_t bytes_escolhas;
     if (!f) return 0;
@@ -332,8 +332,7 @@ static int carregar(Partida *p, const char *nome) {
           (d.linhas == 2 && d.colunas == 11))) goto fim;
     total = d.linhas * d.colunas;
     if (d.pontos < MENOR_PLACAR || d.pontos > 55) goto fim;
-    /* Converte para long long antes da soma para evitar estouro do int. */
-    if (pontos_pc < MENOR_PLACAR || pontos_pc > 55 || (long long)d.pontos + pontos_pc > 55) goto fim;
+    if (pontos_pc < MENOR_PLACAR || pontos_pc > 55) goto fim;
     if (!alocar(p, d.linhas, d.colunas)) goto fim;
     if (fread(p->matriz[0], sizeof(Carta), total, f) != (size_t)total) goto fim;
     bytes_escolhas = fread(escolhas, 1, sizeof escolhas, f);
@@ -347,8 +346,14 @@ static int carregar(Partida *p, const char *nome) {
         retiradas[c.face] += c.encontrada;
     }
     // Confere se cada face aparece duas vezes e se o par foi retirado inteiro.
-    for (pos = 0; pos < total / 2; pos++)
+    for (pos = 0; pos < total / 2; pos++) {
         if (contagem[pos] != 2 || retiradas[pos] == 1) goto fim;
+        if (retiradas[pos] == 2) pares_encontrados++;
+    }
+    // Cada placar positivo exige pelo menos seu valor dividido por 5, arredondado para cima.
+    pares_necessarios = (d.pontos > 0 ? (d.pontos + 4) / 5 : 0) +
+                       (pontos_pc > 0 ? (pontos_pc + 4) / 5 : 0);
+    if (pares_necessarios > pares_encontrados) goto fim;
     if (vez_pc && terminou(p)) goto fim;
     // Partidas anteriores e posições já resolvidas não têm um par pendente.
     if (bytes_escolhas &&
@@ -577,7 +582,7 @@ static int escolher_salvo(Partida *p) {
 static int oferecer_salvar_final(Partida *p) {
     // Repete a pergunta se a opção for inválida ou se a gravação falhar.
     for (;;) {
-        puts("Salvar o resultado final? 1 - Sim | 2 - Não (descartar partida salva) | M - Menu | S - Sair");
+        puts("Salvar o resultado final? 1 - Sim | 2 - Não (descartar partida salva)");
         switch (entrada(2)) {
             case 1:
                 if (salvar(p)) {
@@ -590,8 +595,14 @@ static int oferecer_salvar_final(Partida *p) {
                 if (descartar_salvamento(p)) return CONTINUAR;
                 puts("Falha ao descartar o salvamento. Confira a pasta e tente novamente.");
                 break;
-            case MENU: return MENU;
-            case SAIR: return SAIR;
+            case SAIR:
+                if (feof(stdin) || ferror(stdin)) return SAIR;
+                /* Sem entrada disponível, o terminal pode encerrar. O comando S exige uma escolha. */
+                puts("Escolha 1 ou 2 antes de sair.");
+                break;
+            case MENU:
+                puts("Escolha 1 ou 2 antes de voltar ao menu.");
+                break;
             default: puts("Essa opção não existe.");
         }
     }
@@ -628,7 +639,10 @@ static int jogar(Partida *p) {
             if (escolha == CONTINUAR) {
                 int acertou = resolver(p, &p->jogador);
                 /* O último par leva à confirmação antes de gravar o resultado final. */
-                if (terminou(p)) return FINALIZOU;
+                if (terminou(p)) {
+                    puts("Você formou o último par! +5 pontos.");
+                    return FINALIZOU;
+                }
 
                 if (p->modo == 2)
                     aviso_pc = acertou ? "Você formou um par! +5 pontos." : "Não foi par. -1 ponto.";
