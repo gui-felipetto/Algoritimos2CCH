@@ -28,9 +28,9 @@ O [enunciado original](00-enunciado-original.md) é a referência para o trio. E
 
 ## Decisões confirmadas pelo grupo
 
-No modo solo, uma pessoa joga a partida inteira com um único placar. Cada acerto soma 5 pontos e cada erro desconta 1. Cada rodada intermediária é salva automaticamente, após um acerto ou erro. A escolha **Salvar o resultado final?** aparece quando todos os pares são encontrados. Se escolher **Não**, o arquivo conserva o progresso da rodada anterior. O menu permite escolher entre as partidas salvas. Sair no meio de uma rodada descarta as jogadas feitas desde o último salvamento. Uma partida que nunca foi salva deve ser iniciada novamente.
+No modo solo, uma pessoa joga a partida inteira com um único placar. Cada acerto soma 5 pontos e cada erro desconta 1. Cada rodada intermediária é salva automaticamente, após um acerto ou erro. A escolha **Salvar o resultado final?** aparece quando todos os pares são encontrados. Se escolher **Não**, o jogo descarta o salvamento automático dessa partida e ela deixa de aparecer na recarga. O menu permite escolher entre as partidas salvas. Sair no meio de uma rodada descarta as jogadas feitas desde o último salvamento. Uma partida que nunca foi salva deve ser iniciada novamente.
 
-A versão de testes também oferece o modo **Contra o computador**, com uma pessoa e um adversário controlado pelo jogo. Nesse modo, os dois lados alternam jogadas e têm placares próprios. O salvamento automático ocorre quando a vez volta ao jogador, se ainda houver pares.
+A versão de testes também oferece o modo **Contra o computador**, com uma pessoa e um adversário controlado pelo jogo. Os dois lados alternam jogadas e têm placares próprios. Se ainda houver pares, o jogo salva após cada confirmação, tanto do jogador quanto do computador. Ao recarregar, a vez é de quem jogaria a seguir. As cartas de uma jogada que ainda aguardava confirmação são escolhidas novamente. O último par abre a opção de gravar o resultado final.
 
 Na escolha do tamanho, exibir as opções **1 — 18 cartas**, **2 — 20 cartas** e **3 — 22 cartas**. O `default` do menu informa que a opção não existe.
 

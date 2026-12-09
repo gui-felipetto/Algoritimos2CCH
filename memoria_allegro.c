@@ -11,7 +11,9 @@
 #define ALTURA 720
 #define SALVOS_POR_PAGINA 6
 
+// A tela indica onde o jogador está no menu ou na partida.
 typedef enum { INICIO, MODO, TAMANHO, SALVOS, TABULEIRO, FINAL } Tela;
+// A etapa indica se o tabuleiro aceita um clique em carta ou espera confirmação.
 typedef enum { ESCOLHENDO, PAR_JOGADOR, PAR_COMPUTADOR } Etapa;
 typedef enum {
     NOVO, ABRIR_SALVOS, SAIR, VOLTAR, DEFINIR_MODO, INICIAR, CARREGAR,
@@ -41,14 +43,17 @@ typedef struct {
     const char *aviso;
 } Jogo;
 
+// Converte os três valores RGB para o tipo de cor do Allegro.
 static ALLEGRO_COLOR cor(int r, int g, int b) {
     return al_map_rgb(r, g, b);
 }
 
+// Verifica se a posição do mouse está dentro de um botão ou de uma carta.
 static int dentro(Retangulo r, int x, int y) {
     return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 }
 
+// Desenha o fundo e a borda dos retângulos da interface.
 static void caixa(Retangulo r, ALLEGRO_COLOR fundo, ALLEGRO_COLOR borda) {
     al_draw_filled_rounded_rectangle(r.x, r.y, r.x + r.w, r.y + r.h, 9, 9, fundo);
     al_draw_rounded_rectangle(r.x, r.y, r.x + r.w, r.y + r.h, 9, 9, borda, 1);
@@ -71,6 +76,7 @@ static void registrar(Jogo *j, Retangulo r, Acao acao, int valor) {
     j->botoes[j->total_botoes++] = (Botao){r, acao, valor};
 }
 
+// Desenha o botão, ajusta o texto à largura e registra a ação do clique.
 static void botao(Jogo *j, Retangulo r, const char *rotulo, Acao acao, int valor, int destaque) {
     int sobre = dentro(r, j->mouse_x, j->mouse_y);
     float escala = 2, largura_texto = al_get_text_width(j->fonte, rotulo);
@@ -84,14 +90,17 @@ static void botao(Jogo *j, Retangulo r, const char *rotulo, Acao acao, int valor
     registrar(j, r, acao, valor);
 }
 
+// Coloca um botão centralizado na altura indicada.
 static void linha_menu(Jogo *j, float y, const char *titulo, Acao acao, int valor, int destaque) {
     botao(j, (Retangulo){355, y, 330, 54}, titulo, acao, valor, destaque);
 }
 
+// Exibe o título centralizado no topo da tela.
 static void titulo(Jogo *j, const char *nome) {
     texto(j, LARGURA / 2, 128, 5, ALLEGRO_ALIGN_CENTER, cor(241, 245, 249), nome);
 }
 
+// Exibe o menu inicial ou as escolhas de modo e tamanho.
 static void menus(Jogo *j) {
     if (j->tela == INICIO) {
         titulo(j, "Jogo da memória");
@@ -130,6 +139,7 @@ static int resumir_salvo(const Partida *p, void *dados) {
     return 1;
 }
 
+// Lista os salvamentos da página e oferece botões para navegar e recarregar.
 static void tela_salvos(Jogo *j) {
     Pagina pagina = {0};
     int i;
@@ -158,6 +168,7 @@ static void tela_salvos(Jogo *j) {
     botao(j, (Retangulo){450, 605, 140, 48}, "Voltar", VOLTAR, 0, 0);
 }
 
+// Ajusta o tamanho das cartas ao espaço disponível e centraliza a matriz.
 static void desenhar_cartas(Jogo *j) {
     Partida *p = &j->partida;
     float espaco = 10, largura = (916 - espaco * (p->colunas - 1)) / p->colunas;
@@ -178,6 +189,7 @@ static void desenhar_cartas(Jogo *j) {
                            largura, altura};
             char rotulo[16];
             if (atual.encontrada) continue;
+            // A face mostra a letra. O verso mostra o número da posição.
             if (aberta) {
                 snprintf(rotulo, sizeof rotulo, "%c", 'A' + atual.face);
                 caixa(r, cor(238, 245, 255), cor(136, 185, 255));
@@ -193,6 +205,7 @@ static void desenhar_cartas(Jogo *j) {
     }
 }
 
+// Mostra o placar, as cartas e a instrução da etapa atual.
 static void tela_tabuleiro(Jogo *j) {
     Partida *p = &j->partida;
     char pontos[80];
@@ -217,6 +230,7 @@ static void tela_tabuleiro(Jogo *j) {
     botao(j, (Retangulo){897, 647, 94, 44}, "Sair", SAIR, 0, 0);
 }
 
+// Mostra o resultado e, se for uma nova conclusão, pergunta se deve gravá-lo.
 static void tela_final(Jogo *j) {
     Partida *p = &j->partida;
     char resultado[92];
@@ -235,6 +249,9 @@ static void tela_final(Jogo *j) {
               "Salvar o resultado final?");
         botao(j, (Retangulo){319, 365, 190, 52}, "Salvar", GRAVAR, 0, 1);
         botao(j, (Retangulo){531, 365, 190, 52}, "Não salvar", NAO_GRAVAR, 0, 0);
+        if (p->numero_salvo)
+            texto(j, LARGURA / 2, 445, 1.5, ALLEGRO_ALIGN_CENTER, cor(169, 188, 213),
+                  "Não salvar descarta o progresso salvo desta partida.");
     } else {
         linha_menu(j, 326, "Jogar novamente", NOVO, 0, 1);
         linha_menu(j, 393, "Voltar ao menu", VOLTAR, 0, 0);
@@ -242,6 +259,7 @@ static void tela_final(Jogo *j) {
     }
 }
 
+// Reconstrói a tela e suas áreas clicáveis depois de cada evento.
 static void desenhar(Jogo *j) {
     j->total_botoes = 0;
     al_clear_to_color(cor(13, 22, 37));
@@ -258,6 +276,7 @@ static void desenhar(Jogo *j) {
     al_flip_display();
 }
 
+// Libera a partida aberta e atualiza a disponibilidade da recarga no menu.
 static void ir_inicio(Jogo *j) {
     liberar(&j->partida);
     j->aviso = NULL;
@@ -265,41 +284,47 @@ static void ir_inicio(Jogo *j) {
     j->tem_salvos = visitar_salvos(NULL, NULL);
 }
 
+// Abre o tabuleiro na vez indicada pela partida nova ou pelo salvamento.
 static void abrir_tabuleiro(Jogo *j) {
     j->tela = TABULEIRO;
     j->etapa = ESCOLHENDO;
     j->aviso = NULL;
+    if (j->partida.vez_computador) {
+        // Recalcula as escolhas do computador e aguarda a confirmação.
+        Partida *p = &j->partida;
+        escolher_computador(p, &p->primeira, &p->segunda);
+        j->etapa = PAR_COMPUTADOR;
+    }
 }
 
-// Salva automaticamente somente se ainda houver cartas depois da rodada.
-static void finalizar_rodada(Jogo *j, const char *aviso) {
+// Salva a jogada confirmada antes de exibir o próximo par.
+static void finalizar_jogada(Jogo *j, const char *aviso) {
     if (terminou(&j->partida)) {
         j->tela = FINAL;
         j->perguntar_gravacao = 1;
         j->aviso = NULL;
     } else {
-        j->etapa = ESCOLHENDO;
-        j->aviso = salvar(&j->partida) ? aviso : "Falha no salvamento automático.";
+        int salvou = salvar(&j->partida);
+        abrir_tabuleiro(j);
+        j->aviso = salvou ? aviso : "Falha no salvamento automático.";
     }
 }
 
+// Resolve as duas cartas reveladas e pontua quem fez a jogada.
 static void confirmar(Jogo *j) {
     Partida *p = &j->partida;
     int acertou;
     if (j->etapa == PAR_JOGADOR) {
         acertou = resolver(p, &p->jogador);
-        j->aviso = acertou ? "Você formou um par. +5 pontos." : "Você errou. -1 ponto.";
-        if (p->modo == 2 && !terminou(p)) {
-            escolher_computador(p, &p->primeira, &p->segunda);
-            j->etapa = PAR_COMPUTADOR;
-        } else finalizar_rodada(j, j->aviso);
+        finalizar_jogada(j, acertou ? "Você formou um par. +5 pontos." : "Você errou. -1 ponto.");
     } else if (j->etapa == PAR_COMPUTADOR) {
         acertou = resolver(p, &p->computador);
-        finalizar_rodada(j, acertou ? "O computador formou um par. +5 pontos."
+        finalizar_jogada(j, acertou ? "O computador formou um par. +5 pontos."
                                    : "O computador errou. -1 ponto.");
     }
 }
 
+// Volta do tamanho para o modo. Nas outras telas, retorna ao início.
 static void voltar(Jogo *j) {
     if (j->tela == TAMANHO) {
         j->aviso = NULL;
@@ -307,6 +332,7 @@ static void voltar(Jogo *j) {
     } else ir_inicio(j);
 }
 
+// Executa a ação associada ao botão ou à carta que recebeu o clique.
 static void clicar(Jogo *j, Acao acao, int valor) {
     Partida *p = &j->partida;
     switch (acao) {
@@ -342,10 +368,17 @@ static void clicar(Jogo *j, Acao acao, int valor) {
                 j->perguntar_gravacao = 0;
             } else j->aviso = "Falha ao salvar. Confira a pasta.";
             break;
-        case NAO_GRAVAR: j->aviso = NULL; j->perguntar_gravacao = 0; break;
+        case NAO_GRAVAR:
+            // Descarta apenas o salvamento automático da partida concluída.
+            if (descartar_salvamento(p)) {
+                j->aviso = NULL;
+                j->perguntar_gravacao = 0;
+            } else j->aviso = "Falha ao descartar o salvamento.";
+            break;
     }
 }
 
+// Inicializa a janela, recebe eventos e libera os recursos ao sair.
 int main(void) {
     ALLEGRO_DISPLAY *janela = NULL;
     ALLEGRO_EVENT_QUEUE *fila = NULL;

@@ -48,9 +48,9 @@ if (matriz[linha1][coluna1].id_par == matriz[linha2][coluna2].id_par) {
 
 O ramo de erro descreve o comportamento a implementar. O desconto por erro é de 1 ponto. O que fazer quando o saldo já é zero depende da confirmação do grupo.
 
-Ao resolver o par, zerar as duas escolhas. Se ainda houver pares, salvar automaticamente com o placar atualizado. O último par leva à pontuação final. Em seguida, o `switch` da função `oferecer_salvar_final` interpreta a escolha de gravar o resultado.
+Ao resolver o par, zerar as duas escolhas. Se ainda houver pares, salvar automaticamente com o placar atualizado. O último par leva à pontuação final. Se o jogador escolher **Não salvar**, a função `descartar_salvamento` remove o arquivo binário dessa partida e sua cópia de reserva, quando existir.
 
-No modo contra o computador, cada carta revelada é registrada em `memoria[posicao - 1]`. O valor zero indica uma carta desconhecida. A escolha de pares aproveita essas posições ou sorteia cartas ainda disponíveis. O jogo salva após as duas jogadas da rodada.
+No modo contra o computador, cada carta revelada é registrada em `memoria[posicao - 1]`. O valor zero indica uma carta desconhecida. A escolha de pares aproveita essas posições ou sorteia cartas ainda disponíveis. A função `resolver` atualiza o placar e marca de quem é a próxima vez. O jogo grava após cada confirmação enquanto houver pares.
 
 A função `entrada` recebe o maior número permitido naquele menu ou tabuleiro. Ela lê uma linha com `fgets` e confere o valor antes de convertê-lo em `int`. Na vez do computador, as duas cartas ficam visíveis enquanto a função espera a confirmação com Enter.
 
@@ -80,6 +80,8 @@ if (fwrite(&matriz[linha][coluna].id_par,
 ```
 
 O exemplo mostra um único campo. O arquivo completo também precisa guardar o estado das cartas, o placar e os pares encontrados. Cada partida usa um arquivo numerado. Um ponteiro contém um endereço da execução atual. Para recuperar o tabuleiro depois de fechar o programa, gravar os valores das cartas e alocar memória novamente na leitura.
+
+No arquivo binário, `VSPC` indica que a próxima jogada é do jogador, e `VCPU` indica que é do computador. Ao recarregar um arquivo `VCPU`, o jogo sorteia ou escolhe novamente o par do computador e aguarda a confirmação. O placar do computador muda somente depois de resolver esse par.
 
 O menu de recarga lê os números em `partidas.txt` com `fgets`. O conteúdo da partida continua no arquivo binário. Para atualizar esse arquivo, o jogo grava uma cópia temporária, fecha o arquivo e usa `rename` para colocá-lo no lugar. Se o sistema exigir que o destino esteja livre, a versão anterior fica em um arquivo de reserva até a troca terminar. O número de uma partida nova só entra no índice depois que o arquivo binário está no lugar.
 

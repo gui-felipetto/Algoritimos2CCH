@@ -172,7 +172,8 @@ int resolver(Partida *p, Pessoa *quem) {
         /* Mantém o placar dentro da faixa aceita pelo arquivo. */
         quem->pontos -= 1;
     }
-    p->primeira = p->segunda = 0;     /* limpa as escolhas para a próxima rodada. */
+    p->primeira = p->segunda = 0;
+    p->vez_computador = p->modo == 2 && quem == &p->jogador && !terminou(p);
     return acertou;
 }
 
@@ -256,12 +257,12 @@ void escolher_computador(Partida *p, int *primeira, int *segunda) {
 
 #ifndef MEMORIA_ALLEGRO
 /* Exibe as duas cartas do computador até o jogador confirmar com Enter. */
-static int turno_computador(Partida *p, int jogador_acertou) {
+static int turno_computador(Partida *p, const char *aviso) {
     int acao;
     /* O algoritmo escolhe as posições antes de exibir as duas faces na tela. */
     escolher_computador(p, &p->primeira, &p->segunda);
     mostrar(p);
-    puts(jogador_acertou ? "Você formou um par! +5 pontos." : "Não foi par. -1 ponto.");
+    if (aviso) puts(aviso);
     printf("O computador escolheu as posições %02d e %02d.\n", p->primeira, p->segunda);
     do {
         puts("Observe o par do computador e pressione Enter | M - Menu | S - Sair");
@@ -286,9 +287,8 @@ static void mostrar_resultado(Partida *p) {
 
 #endif
 
-/* O arquivo começa com uma marca de quatro bytes que identifica o modo.
-   Em seguida ficam as dimensões, o placar do jogador, o placar do computador
-   no modo VSPC e as cartas da matriz. */
+/* SOLO identifica o modo individual. VSPC e VCPU identificam o modo contra
+   o computador, com a vez do jogador ou do computador, respectivamente. */
 typedef struct {
     int linhas, colunas, pontos;
 } DadosSalvos;
@@ -299,11 +299,12 @@ static int carregar(Partida *p, const char *nome) {
     DadosSalvos d;
     char marca[4];
     int pos, total, contagem[11] = {0}, retiradas[11] = {0}, ok = 0;
-    int modo, pontos_pc = 0;
+    int modo, pontos_pc = 0, vez_pc = 0;
     if (!f) return 0;
     if (fread(marca, 1, 4, f) != 4) goto fim;
     if (memcmp(marca, "SOLO", 4) == 0) modo = 1;
     else if (memcmp(marca, "VSPC", 4) == 0) modo = 2;
+    else if (memcmp(marca, "VCPU", 4) == 0) { modo = 2; vez_pc = 1; }
     else goto fim;
     if (fread(&d, sizeof d, 1, f) != 1) goto fim;
     if (modo == 2 && fread(&pontos_pc, sizeof pontos_pc, 1, f) != 1) goto fim;
@@ -325,9 +326,11 @@ static int carregar(Partida *p, const char *nome) {
     // Confere se cada face aparece duas vezes e se o par foi retirado inteiro.
     for (pos = 0; pos < total / 2; pos++)
         if (contagem[pos] != 2 || retiradas[pos] == 1) goto fim;
+    if (vez_pc && terminou(p)) goto fim;
     p->jogador.pontos = d.pontos;
     p->computador.pontos = pontos_pc;
     p->modo = modo;
+    p->vez_computador = vez_pc;
     ok = 1;
 fim:
     fclose(f);
@@ -434,6 +437,7 @@ int salvar(Partida *p) {
     DadosSalvos d = {p->linhas, p->colunas, p->jogador.pontos};
     int pontos_pc = p->computador.pontos;
     char nome[64], temporario[64], reserva[64];
+    const char *marca = "SOLO";
     size_t total = (size_t)(p->linhas * p->colunas);
     FILE *f;
     int numero = p->numero_salvo, ok;
@@ -444,8 +448,9 @@ int salvar(Partida *p) {
     snprintf(reserva, sizeof reserva, "partida-%d.bak", numero);
     f = fopen(temporario, "wb");
     if (!f) return 0;
+    if (p->modo == 2) marca = p->vez_computador ? "VCPU" : "VSPC";
     /* Grava e fecha o arquivo temporário antes da troca. */
-    ok = fwrite(p->modo == 2 ? "VSPC" : "SOLO", 1, 4, f) == 4 &&
+    ok = fwrite(marca, 1, 4, f) == 4 &&
          fwrite(&d, sizeof d, 1, f) == 1 &&
          (p->modo != 2 || fwrite(&pontos_pc, sizeof pontos_pc, 1, f) == 1) &&
          fwrite(p->matriz[0], sizeof(Carta), total, f) == total;
@@ -460,6 +465,23 @@ int salvar(Partida *p) {
         return 0;
     }
     p->numero_salvo = numero;
+    return 1;
+}
+
+// Descarta só os arquivos da partida concluída.
+int descartar_salvamento(Partida *p) {
+    int numero = p->numero_salvo;
+    char nome[64], reserva[64];
+    if (!terminou(p)) return 0;
+    if (!numero) return 1;
+
+    /* Preserva a lista de partidas antigas antes de abrir uma lacuna na sequência. */
+    if (existe_partida(numero) && !registrar_numero(numero)) return 0;
+    nome_salvo(numero, nome);
+    snprintf(reserva, sizeof reserva, "partida-%d.bak", numero);
+    if (existe_arquivo(reserva) && remove(reserva) != 0) return 0;
+    if (existe_arquivo(nome) && remove(nome) != 0) return 0;
+    p->numero_salvo = 0;
     return 1;
 }
 
@@ -523,7 +545,7 @@ static int escolher_salvo(Partida *p) {
 static int oferecer_salvar_final(Partida *p) {
     // Repete a pergunta se a opção for inválida ou se a gravação falhar.
     for (;;) {
-        puts("Salvar o resultado final? 1 - Sim | 2 - Não | M - Menu | S - Sair");
+        puts("Salvar o resultado final? 1 - Sim | 2 - Não (descartar partida salva) | M - Menu | S - Sair");
         switch (entrada(2)) {
             case 1:
                 if (salvar(p)) {
@@ -532,7 +554,10 @@ static int oferecer_salvar_final(Partida *p) {
                 }
                 puts("Falha ao salvar. Confira a pasta e tente novamente.");
                 break;
-            case 2: return CONTINUAR;
+            case 2:
+                if (descartar_salvamento(p)) return CONTINUAR;
+                puts("Falha ao descartar o salvamento. Confira a pasta e tente novamente.");
+                break;
             case MENU: return MENU;
             case SAIR: return SAIR;
             default: puts("Essa opção não existe.");
@@ -545,14 +570,25 @@ static int jogar(Partida *p) {
     int escolha;
     int falha_ao_salvar = 0;
     int resultado_pc = INVALIDA;
+    const char *aviso_pc = NULL;
+    const char *falha = "Falha no salvamento automático. O jogo tentará de novo na próxima jogada.";
     while (!terminou(p)) {
+        if (p->vez_computador) {
+            resultado_pc = turno_computador(p, falha_ao_salvar ? falha : aviso_pc);
+            if (resultado_pc == MENU || resultado_pc == SAIR) return resultado_pc;
+            if (terminou(p)) {
+                puts("O computador formou o último par! +5 pontos.");
+                return FINALIZOU;
+            }
+            falha_ao_salvar = !salvar(p);
+            continue;
+        }
         mostrar(p);
         if (resultado_pc >= 0) {
             puts(resultado_pc ? "O computador formou um par! +5 pontos." : "O computador errou. -1 ponto.");
             resultado_pc = INVALIDA;
         }
-        if (falha_ao_salvar)
-            puts("Falha no salvamento automático. O jogo tentará de novo na próxima rodada.");
+        if (falha_ao_salvar) puts(falha);
         if (p->segunda) {
             puts("Observe o par e pressione Enter para resolver.");
             escolha = entrada(0);
@@ -562,16 +598,9 @@ static int jogar(Partida *p) {
                 /* O último par leva à confirmação antes de gravar o resultado final. */
                 if (terminou(p)) return FINALIZOU;
 
-                if (p->modo == 2) {
-                    resultado_pc = turno_computador(p, acertou);
-                    if (resultado_pc == MENU || resultado_pc == SAIR) return resultado_pc;
-                    if (terminou(p)) {
-                        puts("O computador formou o último par! +5 pontos.");
-                        return FINALIZOU;
-                    }
-                }
-
-                /* Contra o computador, salva só quando a vez volta ao jogador. */
+                if (p->modo == 2)
+                    aviso_pc = acertou ? "Você formou um par! +5 pontos." : "Não foi par. -1 ponto.";
+                /* Salva o par confirmado antes de apresentar a jogada seguinte. */
                 falha_ao_salvar = !salvar(p);
             }
             continue;
