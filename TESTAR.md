@@ -12,10 +12,10 @@ O Controle Inteligente de Aplicativos do Windows bloqueou o executável nesta m�
 
 1. Escolha **1 — Novo Jogo**. Selecione **1 — Solo** ou **2 — Contra o computador**. No menu de tamanhos, **1** abre 18 cartas, **2** abre 20 e **3** abre 22.
 2. Digite o número de uma posição e pressione Enter. O verso é `[?]` e a face é uma letra. Escolha outra posição com o mesmo procedimento.
-3. Com as duas faces visíveis, pressione Enter para resolver a jogada. Letras iguais retiram o par e somam 5 pontos a quem jogou. Letras diferentes voltam a ficar ocultas e descontam 1 ponto. O jogo salva automaticamente após cada jogada confirmada enquanto houver pares.
+3. O jogo grava as duas posições assim que o par é escolhido. Com as faces visíveis, pressione Enter para confirmar. Letras iguais retiram o par e somam 5 pontos a quem jogou. Letras diferentes voltam a ficar ocultas e descontam 1 ponto. Se ainda houver pares, o jogo grava o placar atualizado.
 4. No menu inicial, escolha **2 — Recarregar partida**, leia a lista e digite o número desejado. Cada jogo tem seu arquivo `partida-N.bin` na pasta da execução. Novos salvamentos da mesma partida atualizam o mesmo número.
 
-Contra o computador, as duas cartas escolhidas ficam visíveis até você pressionar **Enter**. Use **M** ou **S** para sair antes da confirmação e retomar da última jogada salva. A recarga restaura o tabuleiro, os dois placares e a vez de quem jogaria a seguir. O computador volta a aprender as posições conforme as cartas aparecem.
+As duas cartas escolhidas ficam visíveis até a confirmação. Se usar **M** ou **S** antes de confirmar, a recarga mostra o mesmo par, com a vez e o placar do momento da escolha. O computador volta a aprender as posições conforme as cartas aparecem.
 
 O arquivo `partidas.txt` guarda um número de partida por linha. O número só entra no índice depois que o arquivo binário é gravado. Se a gravação falhar, a tentativa seguinte pode usar o mesmo número. O jogo reconhece a sequência anterior de arquivos a partir de `partida-1.bin`, mesmo sem índice. Se uma cópia antiga tiver lacunas na numeração, crie o índice com os números dos arquivos que você quer recuperar.
 
@@ -27,9 +27,10 @@ O protótipo usa 2 linhas × 11 colunas para 22 cartas e permite que o primeiro 
 
 - No menu de quantidades, escolha 4 e depois 1. Confira o aviso e conte as 18 posições.
 - Escolha uma posição e tente repeti-la. Confira que a carta continua aberta e que o placar permanece igual.
+- No solo, escolha duas cartas e saia antes de confirmar. Recarregue e confira as mesmas posições e o mesmo placar. Confirme uma vez e verifique a variação de pontos.
 - Conclua uma rodada, abra uma carta na rodada seguinte, saia e recarregue a partida. Confira o placar salvo e que a carta aberta voltou a ficar oculta.
 - Conclua uma rodada em outra partida com um tamanho diferente. Confira que ambas aparecem no menu e carregue a mais antiga.
 - Encontre o último par e confira os pontos finais. Escolha **Não salvar** e confirme que essa partida sumiu da recarga e que as outras continuam disponíveis. Em outra partida, escolha **Salvar** e recarregue para conferir o resultado final. Use **Jogar novamente** para verificar o placar inicial em zero.
-- No modo contra o computador, com quatro cartas restantes, acerte um par. Assim que aparecerem as cartas do computador, volte ao menu antes de confirmá-las. Ao recarregar, confira os 5 pontos a mais, as duas cartas restantes e a vez do computador. Confirme o último par e confira o resultado e a opção de gravá-lo.
+- No modo contra o computador, feche a partida com o par dele revelado. Reabra mais de uma vez e confira o mesmo par e o mesmo placar. Após confirmar, confira a mudança de pontos e, se o par for o último, a opção de gravar o resultado.
 
 A interface gráfica com Allegro 5 está prevista para a etapa posterior à validação da lógica no terminal.

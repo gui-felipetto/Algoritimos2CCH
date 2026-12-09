@@ -12,11 +12,11 @@ O [enunciado original](00-enunciado-original.md) é a referência para o trio. E
 | Menu inicial | Exibir **Novo Jogo** e **Sair**. Exibir **Recarregar partida** somente quando houver um jogo salvo. |
 | Novo jogo | Permitir escolher um número par entre 18 e 22 cartas. As possibilidades são 18, 20 e 22, correspondentes a 9, 10 e 11 pares. O jogador começa com zero pontos. |
 | Preparação | Distribuir os pares aleatoriamente em uma matriz alocada dinamicamente. Cada par tem duas cartas de face equivalente. Todas começam ocultas e têm o mesmo verso. |
-| Rodada | O único jogador escolhe duas cartas disponíveis, observa o par e confirma a jogada. Depois de atualizar o placar, salvar automaticamente se ainda houver pares. |
+| Rodada | Gravar as duas posições ao concluir a escolha do par. Exibir as faces e esperar a confirmação para aplicar a pontuação. Se ainda houver pares, gravar o placar atualizado. |
 | Acerto | Aumentar a pontuação do jogador e retirar aquele par do jogo. As duas cartas deixam de estar disponíveis para escolha. |
 | Erro | Diminuir a pontuação do jogador e voltar as duas cartas para baixo depois de mostrar suas faces. |
 | Navegação | Permitir sair do programa a qualquer momento do jogo. Durante a partida, também permitir voltar ao menu inicial. |
-| Carregamento | Listar as partidas salvas e recuperar o tabuleiro, os pares encontrados e o placar da partida escolhida. |
+| Carregamento | Listar as partidas salvas e recuperar o tabuleiro, os pares encontrados, o placar e as duas posições pendentes da partida escolhida. |
 | Fim | Encerrar a partida quando todos os pares forem encontrados. Apresentar a pontuação final, perguntar se o jogador quer gravar o resultado e oferecer as opções **Jogar novamente**, **Retornar ao menu inicial** e **Sair**. |
 
 ## Desenvolvimento, bônus e avaliação
@@ -30,7 +30,7 @@ O [enunciado original](00-enunciado-original.md) é a referência para o trio. E
 
 No modo solo, uma pessoa joga a partida inteira com um único placar. Cada acerto soma 5 pontos e cada erro desconta 1. Cada rodada intermediária é salva automaticamente, após um acerto ou erro. A escolha **Salvar o resultado final?** aparece quando todos os pares são encontrados. Se escolher **Não**, o jogo descarta o salvamento automático dessa partida e ela deixa de aparecer na recarga. O menu permite escolher entre as partidas salvas. Sair no meio de uma rodada descarta as jogadas feitas desde o último salvamento. Uma partida que nunca foi salva deve ser iniciada novamente.
 
-A versão de testes também oferece o modo **Contra o computador**, com uma pessoa e um adversário controlado pelo jogo. Os dois lados alternam jogadas e têm placares próprios. Se ainda houver pares, o jogo salva após cada confirmação, tanto do jogador quanto do computador. Ao recarregar, a vez é de quem jogaria a seguir. As cartas de uma jogada que ainda aguardava confirmação são escolhidas novamente. O último par abre a opção de gravar o resultado final.
+A versão de testes também oferece o modo **Contra o computador**, com uma pessoa e um adversário controlado pelo jogo. Os dois lados alternam jogadas e têm placares próprios. As duas posições são gravadas antes de o par aparecer. Se sair antes de confirmar, a recarga mantém a vez, o par e o placar anterior à confirmação. O último par abre a opção de gravar o resultado final.
 
 Na escolha do tamanho, exibir as opções **1 — 18 cartas**, **2 — 20 cartas** e **3 — 22 cartas**. O `default` do menu informa que a opção não existe.
 

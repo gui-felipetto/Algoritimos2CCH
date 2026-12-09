@@ -256,11 +256,28 @@ void escolher_computador(Partida *p, int *primeira, int *segunda) {
 }
 
 #ifndef MEMORIA_ALLEGRO
+// Mantém o par oculto enquanto as posições ainda não estiverem gravadas.
+static int gravar_par_pendente(Partida *p) {
+    while (!salvar(p)) {
+        int acao;
+        do {
+            puts("Falha ao salvar as escolhas. Enter - Tentar novamente | M - Menu | S - Sair");
+            acao = entrada(0);
+        } while (acao == INVALIDA);
+        if (acao != CONTINUAR) return acao;
+    }
+    return CONTINUAR;
+}
+
 /* Exibe as duas cartas do computador até o jogador confirmar com Enter. */
 static int turno_computador(Partida *p, const char *aviso) {
     int acao;
-    /* O algoritmo escolhe as posições antes de exibir as duas faces na tela. */
-    escolher_computador(p, &p->primeira, &p->segunda);
+    /* Se a recarga trouxe um par, mantém exatamente as escolhas gravadas. */
+    if (!p->segunda) {
+        escolher_computador(p, &p->primeira, &p->segunda);
+        acao = gravar_par_pendente(p);
+        if (acao != CONTINUAR) return acao;
+    }
     mostrar(p);
     if (aviso) puts(aviso);
     printf("O computador escolheu as posições %02d e %02d.\n", p->primeira, p->segunda);
@@ -288,7 +305,8 @@ static void mostrar_resultado(Partida *p) {
 #endif
 
 /* SOLO identifica o modo individual. VSPC e VCPU identificam o modo contra
-   o computador, com a vez do jogador ou do computador, respectivamente. */
+   o computador, com a vez do jogador ou do computador, respectivamente.
+   Se houver um par pendente, suas duas posições ficam ao final do arquivo. */
 typedef struct {
     int linhas, colunas, pontos;
 } DadosSalvos;
@@ -300,6 +318,8 @@ static int carregar(Partida *p, const char *nome) {
     char marca[4];
     int pos, total, contagem[11] = {0}, retiradas[11] = {0}, ok = 0;
     int modo, pontos_pc = 0, vez_pc = 0;
+    int escolhas[2] = {0};
+    size_t bytes_escolhas;
     if (!f) return 0;
     if (fread(marca, 1, 4, f) != 4) goto fim;
     if (memcmp(marca, "SOLO", 4) == 0) modo = 1;
@@ -315,7 +335,10 @@ static int carregar(Partida *p, const char *nome) {
     /* Converte para long long antes da soma para evitar estouro do int. */
     if (pontos_pc < MENOR_PLACAR || pontos_pc > 55 || (long long)d.pontos + pontos_pc > 55) goto fim;
     if (!alocar(p, d.linhas, d.colunas)) goto fim;
-    if (fread(p->matriz[0], sizeof(Carta), total, f) != (size_t)total || fgetc(f) != EOF || ferror(f)) goto fim;
+    if (fread(p->matriz[0], sizeof(Carta), total, f) != (size_t)total) goto fim;
+    bytes_escolhas = fread(escolhas, 1, sizeof escolhas, f);
+    if ((bytes_escolhas != 0 && bytes_escolhas != sizeof escolhas) ||
+        fgetc(f) != EOF || ferror(f)) goto fim;
     // Valida cada carta e conta as ocorrências da sua face.
     for (pos = 1; pos <= total; pos++) {
         Carta c = *carta(p, pos);
@@ -327,10 +350,17 @@ static int carregar(Partida *p, const char *nome) {
     for (pos = 0; pos < total / 2; pos++)
         if (contagem[pos] != 2 || retiradas[pos] == 1) goto fim;
     if (vez_pc && terminou(p)) goto fim;
+    // Partidas anteriores e posições já resolvidas não têm um par pendente.
+    if (bytes_escolhas &&
+        (escolhas[0] < 1 || escolhas[0] > total || escolhas[1] < 1 || escolhas[1] > total ||
+         escolhas[0] == escolhas[1] || carta(p, escolhas[0])->encontrada ||
+         carta(p, escolhas[1])->encontrada)) goto fim;
     p->jogador.pontos = d.pontos;
     p->computador.pontos = pontos_pc;
     p->modo = modo;
     p->vez_computador = vez_pc;
+    p->primeira = escolhas[0];
+    p->segunda = escolhas[1];
     ok = 1;
 fim:
     fclose(f);
@@ -436,6 +466,7 @@ static int trocar_salvamento(const char *temporario, const char *nome, const cha
 int salvar(Partida *p) {
     DadosSalvos d = {p->linhas, p->colunas, p->jogador.pontos};
     int pontos_pc = p->computador.pontos;
+    int escolhas[2] = {p->primeira, p->segunda};
     char nome[64], temporario[64], reserva[64];
     const char *marca = "SOLO";
     size_t total = (size_t)(p->linhas * p->colunas);
@@ -453,7 +484,8 @@ int salvar(Partida *p) {
     ok = fwrite(marca, 1, 4, f) == 4 &&
          fwrite(&d, sizeof d, 1, f) == 1 &&
          (p->modo != 2 || fwrite(&pontos_pc, sizeof pontos_pc, 1, f) == 1) &&
-         fwrite(p->matriz[0], sizeof(Carta), total, f) == total;
+         fwrite(p->matriz[0], sizeof(Carta), total, f) == total &&
+         (!p->segunda || fwrite(escolhas, sizeof escolhas, 1, f) == 1);
     if (fclose(f) != 0) ok = 0;
     if (ok) ok = trocar_salvamento(temporario, nome, reserva);
     if (!ok) {
@@ -616,7 +648,11 @@ static int jogar(Partida *p) {
             if (escolha == MENU || escolha == SAIR) return escolha;
         }
         if (!p->primeira) p->primeira = escolha;
-        else p->segunda = escolha;
+        else {
+            p->segunda = escolha;
+            escolha = gravar_par_pendente(p);
+            if (escolha != CONTINUAR) return escolha;
+        }
     }
     return CONTINUAR;
 }

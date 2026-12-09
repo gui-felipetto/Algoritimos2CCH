@@ -39,6 +39,7 @@ typedef struct {
     ALLEGRO_FONT *fonte;
     Botao botoes[MAX_CARTAS + 8];
     int total_botoes, modo, indice, tem_salvos, perguntar_gravacao, rodando;
+    int par_a_gravar; // Impede revelar o par se houve falha na gravação.
     int mouse_x, mouse_y;
     const char *aviso;
 } Jogo;
@@ -184,7 +185,7 @@ static void desenhar_cartas(Jogo *j) {
         for (coluna = 0; coluna < p->colunas; coluna++) {
             int pos = linha * p->colunas + coluna + 1;
             Carta atual = p->matriz[linha][coluna];
-            int aberta = pos == p->primeira || pos == p->segunda;
+            int aberta = !j->par_a_gravar && (pos == p->primeira || pos == p->segunda);
             Retangulo r = {x + coluna * (largura + espaco), y + linha * (altura + espaco),
                            largura, altura};
             char rotulo[16];
@@ -219,13 +220,15 @@ static void tela_tabuleiro(Jogo *j) {
     texto(j, 992, 44, 2, ALLEGRO_ALIGN_RIGHT, cor(164, 200, 252), pontos);
     caixa((Retangulo){48, 135, 944, 430}, cor(19, 30, 47), cor(50, 74, 106));
     desenhar_cartas(j);
-    if (j->etapa == PAR_COMPUTADOR) instrucao = "Observe as cartas do computador.";
+    if (j->par_a_gravar) instrucao = "Grave as escolhas para revelar as cartas.";
+    else if (j->etapa == PAR_COMPUTADOR) instrucao = "Observe as cartas do computador.";
     else if (j->etapa == PAR_JOGADOR) instrucao = "Confirme quando terminar de observar o par.";
     else if (p->primeira) instrucao = "Escolha a segunda carta.";
     else instrucao = "Escolha a primeira carta.";
     texto(j, 50, 589, 2, ALLEGRO_ALIGN_LEFT, cor(228, 235, 247), instrucao);
     if (j->etapa != ESCOLHENDO)
-        botao(j, (Retangulo){761, 578, 230, 50}, "Confirmar par", CONFIRMAR, 0, 1);
+        botao(j, (Retangulo){761, 578, 230, 50},
+              j->par_a_gravar ? "Tentar salvar" : "Confirmar par", CONFIRMAR, 0, 1);
     botao(j, (Retangulo){748, 647, 136, 44}, "Menu", VOLTAR, 0, 0);
     botao(j, (Retangulo){897, 647, 94, 44}, "Sair", SAIR, 0, 0);
 }
@@ -284,17 +287,27 @@ static void ir_inicio(Jogo *j) {
     j->tem_salvos = visitar_salvos(NULL, NULL);
 }
 
+// Grava as duas posições antes de liberar a exibição das faces.
+static void gravar_par_pendente(Jogo *j) {
+    j->par_a_gravar = !salvar(&j->partida);
+    j->aviso = j->par_a_gravar ? "Falha ao salvar as escolhas." : NULL;
+}
+
 // Abre o tabuleiro na vez indicada pela partida nova ou pelo salvamento.
 static void abrir_tabuleiro(Jogo *j) {
+    Partida *p = &j->partida;
     j->tela = TABULEIRO;
     j->etapa = ESCOLHENDO;
     j->aviso = NULL;
-    if (j->partida.vez_computador) {
-        // Recalcula as escolhas do computador e aguarda a confirmação.
-        Partida *p = &j->partida;
-        escolher_computador(p, &p->primeira, &p->segunda);
+    j->par_a_gravar = 0;
+    if (p->vez_computador) {
         j->etapa = PAR_COMPUTADOR;
-    }
+        // O sorteio só ocorre quando ainda não existe uma escolha salva.
+        if (!p->segunda) {
+            escolher_computador(p, &p->primeira, &p->segunda);
+            gravar_par_pendente(j);
+        }
+    } else if (p->segunda) j->etapa = PAR_JOGADOR;
 }
 
 // Salva a jogada confirmada antes de exibir o próximo par.
@@ -306,7 +319,8 @@ static void finalizar_jogada(Jogo *j, const char *aviso) {
     } else {
         int salvou = salvar(&j->partida);
         abrir_tabuleiro(j);
-        j->aviso = salvou ? aviso : "Falha no salvamento automático.";
+        if (!j->par_a_gravar)
+            j->aviso = (salvou || j->etapa == PAR_COMPUTADOR) ? aviso : "Falha no salvamento automático.";
     }
 }
 
@@ -314,6 +328,10 @@ static void finalizar_jogada(Jogo *j, const char *aviso) {
 static void confirmar(Jogo *j) {
     Partida *p = &j->partida;
     int acertou;
+    if (j->par_a_gravar) {
+        gravar_par_pendente(j);
+        return;
+    }
     if (j->etapa == PAR_JOGADOR) {
         acertou = resolver(p, &p->jogador);
         finalizar_jogada(j, acertou ? "Você formou um par. +5 pontos." : "Você errou. -1 ponto.");
@@ -357,7 +375,11 @@ static void clicar(Jogo *j, Acao acao, int valor) {
         case CARTA:
             j->aviso = NULL;
             if (!p->primeira) p->primeira = valor;
-            else { p->segunda = valor; j->etapa = PAR_JOGADOR; }
+            else {
+                p->segunda = valor;
+                j->etapa = PAR_JOGADOR;
+                gravar_par_pendente(j);
+            }
             break;
         case CONFIRMAR: confirmar(j); break;
         case ANTERIOR: j->indice -= SALVOS_POR_PAGINA; break;

@@ -8,7 +8,7 @@ Trabalho de Algoritmos II do curso de Engenharia de Software da UTFPR, campus Do
 2. No menu, selecione **1 — Novo Jogo**, escolha o modo e o tamanho do tabuleiro.
 3. Digite as posições de duas cartas, uma por vez. Depois de ver as duas faces, pressione **Enter** para resolver a rodada.
 
-O jogo salva automaticamente após cada jogada confirmada enquanto houver pares, seja do jogador ou do computador. Ao encontrar o último par, escolha se quer gravar o resultado ou descartar o salvamento. Use **2 — Recarregar partida** no menu inicial para retomar uma partida salva.
+O jogo salva as duas posições escolhidas antes da confirmação. Ao recarregar, o par pendente e o placar são restaurados. A confirmação atualiza os pontos, e o último par abre a escolha de gravar o resultado ou descartar o salvamento.
 
 As regras da partida e a interface de terminal estão em [memoria_cod.c](memoria_cod.c). As instruções de compilação e os casos de teste estão em [TESTAR.md](TESTAR.md).
 

@@ -27,8 +27,8 @@ Começar pelas [regras do trabalho](01-requisitos.md). Cada etapa tem uma verifi
 
 ## 4. Gravar e escolher uma partida para recuperar
 
-- [ ] Gravar automaticamente após cada jogada confirmada, inclusive entre a vez do jogador e a do computador. Gravar o resultado final se o jogador escolher **Sim** e descartar o salvamento dessa partida se escolher **Não**. Ao sair antes de confirmar um par, preservar o último arquivo salvo.
-- [ ] Abrir o arquivo em modo binário de escrita (`"wb"`). Gravar o modo, de quem é a próxima jogada, as dimensões, os placares e a identidade e o estado de cada carta na ordem da matriz.
+- [ ] Gravar as duas posições do par antes de mostrar suas faces. Após a confirmação, gravar o placar e a próxima vez se ainda houver pares. Gravar o resultado final se o jogador escolher **Sim** e descartar o salvamento dessa partida se escolher **Não**.
+- [ ] Abrir o arquivo em modo binário de escrita (`"wb"`). Gravar o modo, de quem é a próxima jogada, as dimensões, os placares, a identidade e o estado de cada carta e, ao final, as posições do par pendente, quando houver.
 - [ ] Abrir em modo binário de leitura (`"rb"`), ler na mesma ordem, validar o tamanho e alocar uma nova matriz antes de preencher as posições. Carregar os valores gravados diretamente, preservando a ordem das cartas.
 - [ ] Conferir o resultado da abertura, da escrita, da leitura e do fechamento. Se a leitura estiver incompleta, liberar a memória obtida para aquela tentativa antes de voltar ao menu.
 - [ ] **Conferir** uma partida com um par encontrado e outro ainda oculto. Salvar duas partidas com tabuleiros distintos. Carregar cada uma pelo número e comparar o placar e as posições com o estado salvo.
