@@ -1,3 +1,4 @@
+/* Interface gráfica. As regras da partida ficam na lógica compartilhada. */
 #define ALLEGRO_NO_MAGIC_MAIN
 #include <allegro5/allegro.h>
 #include <allegro5/allegro_font.h>
@@ -13,8 +14,8 @@
 
 // A tela indica onde o jogador está no menu ou na partida.
 typedef enum { INICIO, MODO, TAMANHO, SALVOS, TABULEIRO, FINAL } Tela;
-// A etapa indica se o tabuleiro aceita um clique em carta ou espera confirmação.
-typedef enum { ESCOLHENDO, PAR_JOGADOR, PAR_COMPUTADOR } Etapa;
+
+// Cada ação liga uma área clicável a uma operação do jogo.
 typedef enum {
     NOVO, ABRIR_SALVOS, SAIR, VOLTAR, DEFINIR_MODO, INICIAR, CARREGAR,
     CARTA, CONFIRMAR, ANTERIOR, PROXIMA, GRAVAR, NAO_GRAVAR
@@ -23,6 +24,7 @@ typedef enum {
 typedef struct { float x, y, w, h; } Retangulo;
 typedef struct { Retangulo area; Acao acao; int valor; } Botao;
 
+// A lista guarda apenas os dados que aparecem no botão da partida.
 typedef struct {
     int numero, cartas, modo, jogador, computador;
 } Resumo;
@@ -32,9 +34,9 @@ typedef struct {
     int pular, total, tem_mais;
 } Pagina;
 
+// Reúne a partida e os dados usados para desenhar e navegar pelas telas.
 typedef struct {
     Tela tela;
-    Etapa etapa;
     Partida partida;
     ALLEGRO_FONT *fonte;
     Botao botoes[MAX_CARTAS + 8];
@@ -71,6 +73,7 @@ static void texto(Jogo *j, float x, float y, float escala, int alinhamento,
     al_translate_transform(&posicao, x, y);
     al_use_transform(&posicao);
     al_draw_text(j->fonte, tinta, 0, 0, alinhamento, frase);
+    // Restaura a escala e a posição usadas pelos outros elementos da tela.
     al_use_transform(&original);
 }
 
@@ -84,6 +87,7 @@ static void botao(Jogo *j, Retangulo r, const char *rotulo, Acao acao, int valor
     int sobre = dentro(r, j->mouse_x, j->mouse_y);
     float escala = 2, largura_texto = al_get_text_width(j->fonte, rotulo);
     ALLEGRO_COLOR fundo = destaque ? cor(39, 93, 189) : cor(30, 47, 72);
+    // Reduz a escala se o rótulo ultrapassar a largura disponível.
     if (largura_texto * escala > r.w - 24) escala = (r.w - 24) / largura_texto;
     if (sobre) fundo = destaque ? cor(50, 115, 225) : cor(43, 65, 95);
     caixa(r, fundo, sobre ? cor(132, 177, 255) : cor(67, 99, 144));
@@ -108,6 +112,7 @@ static void menus(Jogo *j) {
     if (j->tela == INICIO) {
         titulo(j, "Jogo da memória");
         linha_menu(j, 305, "Novo jogo", NOVO, 0, 1);
+        // Só oferece recarga quando existe uma partida válida.
         if (j->tem_salvos) linha_menu(j, 373, "Recarregar partida", ABRIR_SALVOS, 0, 0);
         linha_menu(j, j->tem_salvos ? 441 : 373, "Sair", SAIR, 0, 0);
     } else if (j->tela == MODO) {
@@ -127,10 +132,12 @@ static void menus(Jogo *j) {
 // Guarda apenas os resumos da página atual na lista de salvamentos.
 static int resumir_salvo(const Partida *p, void *dados) {
     Pagina *pagina = dados;
+    // Pula os resultados das páginas anteriores.
     if (pagina->pular > 0) {
         pagina->pular--;
         return 1;
     }
+    // Um resultado além do limite indica que existe outra página.
     if (pagina->total == SALVOS_POR_PAGINA) {
         pagina->tem_mais = 1;
         return 0;
@@ -180,6 +187,8 @@ static void tela_salvos(Jogo *j) {
 // Ajusta o tamanho das cartas ao espaço disponível e centraliza a matriz.
 static void desenhar_cartas(Jogo *j) {
     Partida *p = &j->partida;
+    // Com a segunda posição preenchida, a próxima ação é confirmar o par.
+    int aceitando_cartas = !p->segunda;
     float espaco = 10, largura = (916 - espaco * (p->colunas - 1)) / p->colunas;
     float altura = (394 - espaco * (p->linhas - 1)) / p->linhas;
     int linha, coluna;
@@ -197,16 +206,17 @@ static void desenhar_cartas(Jogo *j) {
             Retangulo r = {x + coluna * (largura + espaco), y + linha * (altura + espaco),
                            largura, altura};
             char rotulo[16];
+            // Mantém vazia a posição de uma carta retirada.
             if (atual.encontrada) continue;
             // A face mostra a letra. O verso mostra o número da posição.
             if (aberta) {
                 snprintf(rotulo, sizeof rotulo, "%c", 'A' + atual.face);
                 caixa(r, cor(238, 245, 255), cor(136, 185, 255));
             } else {
-                int sobre = j->etapa == ESCOLHENDO && dentro(r, j->mouse_x, j->mouse_y);
+                int sobre = aceitando_cartas && dentro(r, j->mouse_x, j->mouse_y);
                 snprintf(rotulo, sizeof rotulo, "%d", pos);
                 caixa(r, sobre ? cor(55, 105, 189) : cor(28, 65, 130), cor(75, 115, 183));
-                if (j->etapa == ESCOLHENDO) registrar(j, r, CARTA, pos);
+                if (aceitando_cartas) registrar(j, r, CARTA, pos);
             }
             texto(j, r.x + r.w / 2, r.y + r.h / 2 - 12, 3, ALLEGRO_ALIGN_CENTER,
                   aberta ? cor(21, 42, 73) : cor(240, 247, 255), rotulo);
@@ -228,13 +238,14 @@ static void tela_tabuleiro(Jogo *j) {
     texto(j, 992, 44, 2, ALLEGRO_ALIGN_RIGHT, cor(164, 200, 252), pontos);
     caixa((Retangulo){48, 135, 944, 430}, cor(19, 30, 47), cor(50, 74, 106));
     desenhar_cartas(j);
+    // A instrução depende das escolhas atuais, do turno e do estado da gravação.
     if (j->par_a_gravar) instrucao = "Grave as escolhas para revelar as cartas.";
-    else if (j->etapa == PAR_COMPUTADOR) instrucao = "Observe as cartas do computador.";
-    else if (j->etapa == PAR_JOGADOR) instrucao = "Confirme quando terminar de observar o par.";
+    else if (p->segunda && p->vez_computador) instrucao = "Observe as cartas do computador.";
+    else if (p->segunda) instrucao = "Confirme quando terminar de observar o par.";
     else if (p->primeira) instrucao = "Escolha a segunda carta.";
     else instrucao = "Escolha a primeira carta.";
     texto(j, 50, 589, 2, ALLEGRO_ALIGN_LEFT, cor(228, 235, 247), instrucao);
-    if (j->etapa != ESCOLHENDO)
+    if (p->segunda)
         botao(j, (Retangulo){761, 578, 230, 50},
               j->par_a_gravar ? "Tentar salvar" : "Confirmar par", CONFIRMAR, 0, 1);
     botao(j, (Retangulo){748, 647, 136, 44}, "Menu", VOLTAR, 0, 0);
@@ -246,6 +257,7 @@ static void tela_final(Jogo *j) {
     Partida *p = &j->partida;
     char resultado[92];
     const char *titulo_final = "Partida concluída";
+    // No modo contra o computador, os dois placares determinam o resultado.
     if (p->modo == 2) {
         snprintf(resultado, sizeof resultado, "Você %d   |   Computador %d",
                  p->jogador.pontos, p->computador.pontos);
@@ -257,6 +269,7 @@ static void tela_final(Jogo *j) {
     texto(j, LARGURA / 2, 224, 3, ALLEGRO_ALIGN_CENTER, cor(164, 200, 252), resultado);
     if (j->ultima_jogada)
         texto(j, LARGURA / 2, 272, 2, ALLEGRO_ALIGN_CENTER, cor(228, 235, 247), j->ultima_jogada);
+    // As opções de navegação ficam disponíveis depois da decisão de gravação.
     if (j->perguntar_gravacao) {
         texto(j, LARGURA / 2, 314, 2, ALLEGRO_ALIGN_CENTER, cor(228, 235, 247),
               "Salvar o resultado final?");
@@ -274,6 +287,7 @@ static void tela_final(Jogo *j) {
 
 // Reconstrói a tela e suas áreas clicáveis depois de cada evento.
 static void desenhar(Jogo *j) {
+    // Registra novamente as áreas clicáveis da tela que será exibida.
     j->total_botoes = 0;
     al_clear_to_color(cor(13, 22, 37));
     if (j->tela == TABULEIRO) tela_tabuleiro(j);
@@ -307,23 +321,20 @@ static void gravar_par_pendente(Jogo *j) {
 static void abrir_tabuleiro(Jogo *j) {
     Partida *p = &j->partida;
     j->tela = TABULEIRO;
-    j->etapa = ESCOLHENDO;
     j->aviso = NULL;
     j->ultima_jogada = NULL;
     j->par_a_gravar = 0;
-    if (p->vez_computador) {
-        j->etapa = PAR_COMPUTADOR;
-        // O sorteio só ocorre quando ainda não existe uma escolha salva.
-        if (!p->segunda) {
-            escolher_computador(p, &p->primeira, &p->segunda);
-            gravar_par_pendente(j);
-        }
-    } else if (p->segunda) j->etapa = PAR_JOGADOR;
+    // O computador só sorteia quando começa a vez sem um par salvo.
+    if (p->vez_computador && !p->segunda) {
+        escolher_computador(p, &p->primeira, &p->segunda);
+        gravar_par_pendente(j);
+    }
 }
 
 // Salva a jogada confirmada antes de exibir o próximo par.
 static void finalizar_jogada(Jogo *j, const char *aviso) {
     if (terminou(&j->partida)) {
+        // O último par abre o resultado para o jogador decidir se quer salvá-lo.
         j->tela = FINAL;
         j->perguntar_gravacao = 1;
         j->ultima_jogada = aviso;
@@ -331,27 +342,30 @@ static void finalizar_jogada(Jogo *j, const char *aviso) {
     } else {
         int salvou = salvar(&j->partida);
         abrir_tabuleiro(j);
+        // Se o computador gravou seu par, o novo arquivo já contém o placar atualizado.
         if (!j->par_a_gravar)
-            j->aviso = (salvou || j->etapa == PAR_COMPUTADOR) ? aviso : "Falha no salvamento automático.";
+            j->aviso = (salvou || j->partida.vez_computador) ? aviso : "Falha no salvamento automático.";
     }
 }
 
 // Resolve as duas cartas reveladas e pontua quem fez a jogada.
 static void confirmar(Jogo *j) {
     Partida *p = &j->partida;
-    int acertou;
+    int acertou, vez_computador;
+    if (!p->segunda) return;
+    // Em caso de falha de gravação, este clique só tenta gravar o par novamente.
     if (j->par_a_gravar) {
         gravar_par_pendente(j);
         return;
     }
-    if (j->etapa == PAR_JOGADOR) {
-        acertou = resolver(p, &p->jogador);
-        finalizar_jogada(j, acertou ? "Você formou um par. +5 pontos." : "Você errou. -1 ponto.");
-    } else if (j->etapa == PAR_COMPUTADOR) {
-        acertou = resolver(p, &p->computador);
+    // Guarda de quem é o par, pois resolver já indica quem joga em seguida.
+    vez_computador = p->vez_computador;
+    acertou = resolver(p, vez_computador ? &p->computador : &p->jogador);
+    if (vez_computador)
         finalizar_jogada(j, acertou ? "O computador formou um par. +5 pontos."
                                    : "O computador errou. -1 ponto.");
-    }
+    else
+        finalizar_jogada(j, acertou ? "Você formou um par. +5 pontos." : "Você errou. -1 ponto.");
 }
 
 // Pede uma escolha explícita antes de abandonar o resultado final.
@@ -385,25 +399,24 @@ static void clicar(Jogo *j, Acao acao, int valor) {
             break;
         case VOLTAR: voltar(j); break;
         case DEFINIR_MODO: j->modo = valor; j->aviso = NULL; j->tela = TAMANHO; break;
-        case INICIAR: {
-            const int linhas[] = {6, 5, 2}, colunas[] = {3, 4, 11};
-            if (preparar_partida(p, linhas[valor - 1], colunas[valor - 1], j->modo))
+        case INICIAR:
+            if (preparar_partida_opcao(p, valor, j->modo))
                 abrir_tabuleiro(j);
             else j->aviso = "Não foi possível preparar a partida.";
             break;
-        }
         case CARREGAR:
             if (carregar_numero(p, valor)) {
                 abrir_tabuleiro(j);
+                // Uma partida concluída volta direto ao resultado que já foi salvo.
                 if (terminou(p)) { j->tela = FINAL; j->perguntar_gravacao = 0; }
             } else j->aviso = "Não foi possível carregar esta partida.";
             break;
         case CARTA:
             j->aviso = NULL;
+            // Guarda a primeira escolha e grava o par assim que a segunda chegar.
             if (!p->primeira) p->primeira = valor;
             else {
                 p->segunda = valor;
-                j->etapa = PAR_JOGADOR;
                 gravar_par_pendente(j);
             }
             break;
@@ -411,6 +424,7 @@ static void clicar(Jogo *j, Acao acao, int valor) {
         case ANTERIOR: carregar_pagina(j, j->indice - SALVOS_POR_PAGINA); break;
         case PROXIMA: carregar_pagina(j, j->indice + SALVOS_POR_PAGINA); break;
         case GRAVAR:
+            // Mantém a pergunta aberta se a gravação do resultado falhar.
             if (salvar(p)) {
                 j->aviso = "Resultado salvo.";
                 j->perguntar_gravacao = 0;
@@ -432,6 +446,7 @@ int main(void) {
     ALLEGRO_EVENT_QUEUE *fila = NULL;
     Jogo j = {0};
 
+    // Prepara os dispositivos de entrada e os recursos usados no desenho.
     if (!al_init() || !al_install_mouse() || !al_install_keyboard() ||
         !al_init_font_addon() || !al_init_primitives_addon()) {
         fputs("Não foi possível iniciar o Allegro 5.\n", stderr);
@@ -444,12 +459,14 @@ int main(void) {
     j.fonte = al_create_builtin_font();
     if (!janela || !fila || !j.fonte) {
         fputs("Não foi possível preparar a janela do jogo.\n", stderr);
+        // Libera apenas os recursos que chegaram a ser criados.
         if (j.fonte) al_destroy_font(j.fonte);
         if (fila) al_destroy_event_queue(fila);
         if (janela) al_destroy_display(janela);
         return 1;
     }
     al_set_window_title(janela, "Jogo da memória");
+    // A mesma fila recebe o fechamento da janela, movimentos e cliques do mouse e teclas.
     al_register_event_source(fila, al_get_display_event_source(janela));
     al_register_event_source(fila, al_get_mouse_event_source());
     al_register_event_source(fila, al_get_keyboard_event_source());
@@ -464,6 +481,7 @@ int main(void) {
         al_wait_for_event(fila, &evento);
         if (evento.type == ALLEGRO_EVENT_DISPLAY_CLOSE) clicar(&j, SAIR, 0);
         else if (evento.type == ALLEGRO_EVENT_MOUSE_AXES) {
+            // Atualiza a posição usada para destacar o elemento sob o ponteiro.
             j.mouse_x = evento.mouse.x;
             j.mouse_y = evento.mouse.y;
         } else if (evento.type == ALLEGRO_EVENT_MOUSE_BUTTON_DOWN && evento.mouse.button == 1) {
@@ -477,11 +495,12 @@ int main(void) {
                 }
             }
         } else if (evento.type == ALLEGRO_EVENT_KEY_DOWN) {
+            // Esc volta ou fecha o jogo. Enter tenta confirmar o par atual.
             if (evento.keyboard.keycode == ALLEGRO_KEY_ESCAPE) {
                 if (j.tela == INICIO) j.rodando = 0;
                 else voltar(&j);
             } else if (evento.keyboard.keycode == ALLEGRO_KEY_ENTER &&
-                       j.tela == TABULEIRO && j.etapa != ESCOLHENDO) confirmar(&j);
+                       j.tela == TABULEIRO) confirmar(&j);
         }
     }
     liberar(&j.partida);

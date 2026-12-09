@@ -12,16 +12,33 @@
 #define MAIOR_ID 2147483646
 #define MENOR_PLACAR (-2147483647)
 
+// As opções 1, 2 e 3 correspondem a 18, 20 e 22 cartas.
+static const struct { int linhas, colunas; } tamanhos[] = {
+    {6, 3}, {5, 4}, {2, 11}
+};
+enum { TOTAL_TAMANHOS = sizeof tamanhos / sizeof tamanhos[0] };
+
+// Confere se as dimensões lidas do arquivo correspondem a um tamanho do jogo.
+static int tamanho_valido(int linhas, int colunas) {
+    int i;
+    // Compara as dimensões com cada opção do menu.
+    for (i = 0; i < TOTAL_TAMANHOS; i++)
+        if (tamanhos[i].linhas == linhas && tamanhos[i].colunas == colunas) return 1;
+    return 0;
+}
+
 #ifndef MEMORIA_ALLEGRO
+// Os comandos do terminal usam valores negativos para se distinguir das posições.
 enum { MENU = -1, SAIR = -2, CONTINUAR = -3, INVALIDA = -4, FINALIZOU = -5 };
 
-/* Lê uma linha e aceita números de 1 a maximo, além dos comandos M, S e Enter. */
+/* Lê uma linha e aceita números de 1 até o máximo, além de M, S e Enter. */
 static int entrada(int maximo) {
     char linha[80], palavra[80], sobra, *fim;
     long numero;
     if (!fgets(linha, sizeof linha, stdin)) return SAIR;
     if (!strchr(linha, '\n') && !feof(stdin)) {
         int c;
+        // Descarta o restante da linha longa antes da próxima leitura.
         do { c = getchar(); } while (c != '\n' && c != EOF);
         return INVALIDA;
     }
@@ -44,6 +61,7 @@ static int alocar(Partida *p, int linhas, int colunas) {
     int i;
     p->matriz = malloc((size_t)linhas * sizeof *p->matriz);
     if (!p->matriz) return 0;
+    // O bloco começa zerado, com todas as cartas ainda em jogo.
     p->matriz[0] = calloc((size_t)(linhas * colunas), sizeof(Carta));
     if (!p->matriz[0]) { free(p->matriz); p->matriz = NULL; return 0; }
     // Aponta cada linha da matriz para o início de suas cartas.
@@ -55,6 +73,7 @@ static int alocar(Partida *p, int linhas, int colunas) {
 
 // Libera a matriz e zera os dados da partida.
 void liberar(Partida *p) {
+    // Libera primeiro o bloco de cartas e depois o vetor de linhas.
     if (p->matriz) { free(p->matriz[0]); free(p->matriz); }
     *p = (Partida){0};
 }
@@ -67,7 +86,7 @@ Carta *carta(Partida *p, int pos) {
 #ifndef MEMORIA_ALLEGRO
 // Solicita o modo e o tamanho no terminal.
 static int nova(Partida *p) {
-    int linhas, colunas, modo;
+    int tamanho, modo;
 
     // Repete o menu até o jogador escolher o modo, voltar ou sair.
     for (;;) {
@@ -81,17 +100,16 @@ static int nova(Partida *p) {
     // Repete o menu até o jogador escolher o tamanho, voltar ou sair.
     for (;;) {
         puts("Quantidade de cartas\n1 - 18 cartas\n2 - 20 cartas\n3 - 22 cartas\nM - Menu | S - Sair");
-        switch (entrada(3)) {
-            case 1: linhas = 6; colunas = 3; break;
-            case 2: linhas = 5; colunas = 4; break;
-            case 3: linhas = 2; colunas = 11; break;
+        tamanho = entrada(TOTAL_TAMANHOS);
+        switch (tamanho) {
+            case 1: case 2: case 3: break;
             case MENU: return MENU;
             case SAIR: return SAIR;
             default: puts("Essa opção não existe."); continue;
         }
         break;
     }
-    if (preparar_partida(p, linhas, colunas, modo)) return CONTINUAR;
+    if (preparar_partida_opcao(p, tamanho, modo)) return CONTINUAR;
     puts("Memória insuficiente.");
     return MENU;
 }
@@ -113,6 +131,12 @@ int preparar_partida(Partida *p, int linhas, int colunas, int modo) {
         p->matriz[0][j] = temp;
     }
     return 1;
+}
+
+// Cria o tabuleiro com as dimensões da opção escolhida no menu.
+int preparar_partida_opcao(Partida *p, int opcao, int modo) {
+    if (opcao < 1 || opcao > TOTAL_TAMANHOS) return 0;
+    return preparar_partida(p, tamanhos[opcao - 1].linhas, tamanhos[opcao - 1].colunas, modo);
 }
 
 // Retorna 1 quando todos os pares foram encontrados.
@@ -144,7 +168,7 @@ static void mostrar(Partida *p) {
             int pos = l * p->colunas + c + 1;
             Carta atual = p->matriz[l][c];
 
-            /* As posições de um par encontrado ficam em branco. */
+            // Pares encontrados ficam em branco. Só as escolhas atuais mostram a face.
             if (atual.encontrada) printf("       ");
             else if (pos == p->primeira || pos == p->segunda)
                 printf("%02d:[%c] ", pos, 'A' + atual.face);
@@ -160,19 +184,22 @@ static void mostrar(Partida *p) {
 /* Resolve o par, atualiza o placar de quem jogou e retorna 1 no acerto ou 0 no erro. */
 int resolver(Partida *p, Pessoa *quem) {
     Carta *a = carta(p, p->primeira), *b = carta(p, p->segunda);
+    // Duas cartas formam um par quando suas faces são iguais.
     int acertou = (a->face == b->face);
 
     /* Registra as duas faces que o jogador ou o computador acabou de revelar. */
     p->memoria[p->primeira - 1] = a->face + 1;
     p->memoria[p->segunda - 1] = b->face + 1;
     if (acertou) {
-        a->encontrada = b->encontrada = 1; /* remove as duas cartas do tabuleiro (ninguém mais pode escolhê-las). */
+        // Retira as duas cartas e soma os pontos ao placar de quem jogou.
+        a->encontrada = b->encontrada = 1;
         quem->pontos += 5;
     } else if (quem->pontos > MENOR_PLACAR) {
         /* Mantém o placar dentro da faixa aceita pelo arquivo. */
         quem->pontos -= 1;
     }
     p->primeira = p->segunda = 0;
+    // O computador joga depois do jogador no modo contra PC, se ainda houver cartas.
     p->vez_computador = p->modo == 2 && quem == &p->jogador && !terminou(p);
     return acertou;
 }
@@ -192,19 +219,12 @@ static int candidata(Partida *p, int pos, int excluida, int so_desconhecidas) {
 
 // Sorteia uma posição entre as cartas que passam pelo filtro.
 static int sortear_posicao(Partida *p, int excluida, int so_desconhecidas) {
-    int total = p->linhas * p->colunas, pos, quantidade = 0, alvo;
-    // Conta quantas posições passam pelo filtro.
+    int posicoes[MAX_CARTAS];
+    int total = p->linhas * p->colunas, pos, quantidade = 0;
+    // Guarda as posições válidas na ordem em que aparecem no tabuleiro.
     for (pos = 1; pos <= total; pos++)
-        if (candidata(p, pos, excluida, so_desconhecidas)) quantidade++;
-    if (!quantidade) return 0;
-    alvo = sorteio(quantidade);
-    // Avança pelas posições válidas até chegar à sorteada.
-    for (pos = 1; pos <= total; pos++)
-        if (candidata(p, pos, excluida, so_desconhecidas)) {
-            if (alvo == 0) return pos;
-            alvo--;
-        }
-    return 0;
+        if (candidata(p, pos, excluida, so_desconhecidas)) posicoes[quantidade++] = pos;
+    return quantidade ? posicoes[sorteio(quantidade)] : 0;
 }
 
 /* Busca um par na memória e devolve as duas posições pelos ponteiros x e y. */
@@ -251,6 +271,7 @@ void escolher_computador(Partida *p, int *primeira, int *segunda) {
         *segunda = y;
         return;
     }
+    // Sorteia a segunda entre as cartas restantes, excluindo a primeira escolha.
     *segunda = sortear_posicao(p, *primeira, 1);
     if (!*segunda) *segunda = sortear_posicao(p, *primeira, 0);
 }
@@ -258,8 +279,10 @@ void escolher_computador(Partida *p, int *primeira, int *segunda) {
 #ifndef MEMORIA_ALLEGRO
 // Mantém o par oculto enquanto as posições ainda não estiverem gravadas.
 static int gravar_par_pendente(Partida *p) {
+    // Tenta gravar novamente só quando o jogador confirma a tentativa.
     while (!salvar(p)) {
         int acao;
+        // Repete o aviso até receber Enter ou um comando de saída.
         do {
             puts("Falha ao salvar as escolhas. Enter - Tentar novamente | M - Menu | S - Sair");
             acao = entrada(0);
@@ -281,6 +304,7 @@ static int turno_computador(Partida *p, const char *aviso) {
     mostrar(p);
     if (aviso) puts(aviso);
     printf("O computador escolheu as posições %02d e %02d.\n", p->primeira, p->segunda);
+    // Aguarda um comando válido antes de resolver o par do computador.
     do {
         puts("Observe o par do computador e pressione Enter | M - Menu | S - Sair");
         acao = entrada(0);
@@ -311,51 +335,62 @@ typedef struct {
     int linhas, colunas, pontos;
 } DadosSalvos;
 
-// Valida o arquivo binário e restaura o tabuleiro e os placares.
-static int carregar(Partida *p, const char *nome) {
-    FILE *f = fopen(nome, "rb");
-    DadosSalvos d;
-    char marca[4];
-    int pos, total, contagem[11] = {0}, retiradas[11] = {0}, ok = 0;
-    int modo, pontos_pc = 0, vez_pc = 0, pares_encontrados = 0, pares_necessarios;
-    int escolhas[2] = {0};
-    size_t bytes_escolhas;
-    if (!f) return 0;
-    if (fread(marca, 1, 4, f) != 4) goto fim;
-    if (memcmp(marca, "SOLO", 4) == 0) modo = 1;
-    else if (memcmp(marca, "VSPC", 4) == 0) modo = 2;
-    else if (memcmp(marca, "VCPU", 4) == 0) { modo = 2; vez_pc = 1; }
-    else goto fim;
-    if (fread(&d, sizeof d, 1, f) != 1) goto fim;
-    if (modo == 2 && fread(&pontos_pc, sizeof pontos_pc, 1, f) != 1) goto fim;
-    if (!((d.linhas == 6 && d.colunas == 3) || (d.linhas == 5 && d.colunas == 4) ||
-          (d.linhas == 2 && d.colunas == 11))) goto fim;
-    total = d.linhas * d.colunas;
-    if (d.pontos < MENOR_PLACAR || d.pontos > 55) goto fim;
-    if (pontos_pc < MENOR_PLACAR || pontos_pc > 55) goto fim;
-    if (!alocar(p, d.linhas, d.colunas)) goto fim;
-    if (fread(p->matriz[0], sizeof(Carta), total, f) != (size_t)total) goto fim;
-    bytes_escolhas = fread(escolhas, 1, sizeof escolhas, f);
-    if ((bytes_escolhas != 0 && bytes_escolhas != sizeof escolhas) ||
-        fgetc(f) != EOF || ferror(f)) goto fim;
+// Confere as cartas lidas e se os placares cabem nos pares encontrados.
+static int validar_tabuleiro(Partida *p, int pontos, int pontos_pc) {
+    int pos, total = p->linhas * p->colunas;
+    int contagem[MAX_CARTAS / 2] = {0}, retiradas[MAX_CARTAS / 2] = {0};
+    int pares_encontrados = 0, pares_necessarios;
+
     // Valida cada carta e conta as ocorrências da sua face.
     for (pos = 1; pos <= total; pos++) {
         Carta c = *carta(p, pos);
-        if (c.face < 0 || c.face >= total / 2 || (c.encontrada != 0 && c.encontrada != 1)) goto fim;
+        if (c.face < 0 || c.face >= total / 2 || (c.encontrada != 0 && c.encontrada != 1)) return 0;
         contagem[c.face]++;
         retiradas[c.face] += c.encontrada;
     }
     // Confere se cada face aparece duas vezes e se o par foi retirado inteiro.
     for (pos = 0; pos < total / 2; pos++) {
-        if (contagem[pos] != 2 || retiradas[pos] == 1) goto fim;
+        if (contagem[pos] != 2 || retiradas[pos] == 1) return 0;
         if (retiradas[pos] == 2) pares_encontrados++;
     }
     // Cada placar positivo exige pelo menos seu valor dividido por 5, arredondado para cima.
-    pares_necessarios = (d.pontos > 0 ? (d.pontos + 4) / 5 : 0) +
+    pares_necessarios = (pontos > 0 ? (pontos + 4) / 5 : 0) +
                        (pontos_pc > 0 ? (pontos_pc + 4) / 5 : 0);
-    if (pares_necessarios > pares_encontrados) goto fim;
+    return pares_necessarios <= pares_encontrados;
+}
+
+// Valida o arquivo binário e restaura o tabuleiro e os placares.
+static int carregar(Partida *p, const char *nome) {
+    FILE *f = fopen(nome, "rb");
+    DadosSalvos d;
+    char marca[4];
+    int total, ok = 0;
+    int modo, pontos_pc = 0, vez_pc = 0;
+    int escolhas[2] = {0};
+    size_t bytes_escolhas;
+    if (!f) return 0;
+    // A marca inicial informa o modo e de quem é a vez.
+    if (fread(marca, 1, 4, f) != 4) goto fim;
+    if (memcmp(marca, "SOLO", 4) == 0) modo = 1;
+    else if (memcmp(marca, "VSPC", 4) == 0) modo = 2;
+    else if (memcmp(marca, "VCPU", 4) == 0) { modo = 2; vez_pc = 1; }
+    else goto fim;
+    // Confere dimensões e limites do placar antes de alocar a matriz.
+    if (fread(&d, sizeof d, 1, f) != 1) goto fim;
+    if (modo == 2 && fread(&pontos_pc, sizeof pontos_pc, 1, f) != 1) goto fim;
+    if (!tamanho_valido(d.linhas, d.colunas)) goto fim;
+    total = d.linhas * d.colunas;
+    if (d.pontos < MENOR_PLACAR || d.pontos > 55) goto fim;
+    if (pontos_pc < MENOR_PLACAR || pontos_pc > 55) goto fim;
+    if (!alocar(p, d.linhas, d.colunas)) goto fim;
+    if (fread(p->matriz[0], sizeof(Carta), total, f) != (size_t)total) goto fim;
+    // O arquivo termina após a matriz ou após as duas posições do par pendente.
+    bytes_escolhas = fread(escolhas, 1, sizeof escolhas, f);
+    if ((bytes_escolhas != 0 && bytes_escolhas != sizeof escolhas) ||
+        fgetc(f) != EOF || ferror(f)) goto fim;
+    if (!validar_tabuleiro(p, d.pontos, pontos_pc)) goto fim;
     if (vez_pc && terminou(p)) goto fim;
-    // Partidas anteriores e posições já resolvidas não têm um par pendente.
+    // Se houver um par pendente, as posições devem ser distintas e estar em jogo.
     if (bytes_escolhas &&
         (escolhas[0] < 1 || escolhas[0] > total || escolhas[1] < 1 || escolhas[1] > total ||
          escolhas[0] == escolhas[1] || carta(p, escolhas[0])->encontrada ||
@@ -368,6 +403,7 @@ static int carregar(Partida *p, const char *nome) {
     p->segunda = escolhas[1];
     ok = 1;
 fim:
+    // Fecha o arquivo em qualquer resultado e libera a matriz se a leitura falhou.
     fclose(f);
     if (!ok) liberar(p);
     return ok;
@@ -418,6 +454,7 @@ static int numero_do_indice(const char *linha) {
 /* Consultar um número livre não modifica o índice. */
 static int proximo_numero(void) {
     int numero = 1;
+    // Procura o primeiro número que ainda pode ser usado.
     while (numero <= MAIOR_ID && existe_partida(numero)) numero++;
     return numero <= MAIOR_ID ? numero : 0;
 }
@@ -429,6 +466,7 @@ static int registrar_numero(int novo) {
     int numero, encontrou = 0, tem_linhas = 0, falta_quebra = 0, ok;
     if (!indice) return 0;
     rewind(indice);
+    // Percorre o índice para evitar números duplicados e detectar uma quebra de linha ausente.
     while (fgets(linha, sizeof linha, indice)) {
         tem_linhas = 1;
         falta_quebra = strchr(linha, '\n') == NULL;
@@ -463,6 +501,7 @@ static int trocar_salvamento(const char *temporario, const char *nome, const cha
         remove(reserva);
         return 1;
     }
+    // Se a troca falhou, devolve o arquivo anterior ao nome original.
     rename(reserva, nome);
     return 0;
 }
@@ -497,6 +536,7 @@ int salvar(Partida *p) {
         remove(temporario);
         return 0;
     }
+    // Se falhar ao registrar uma partida nova, remove o arquivo que ficou sem índice.
     if (!p->numero_salvo && !registrar_numero(numero)) {
         remove(nome);
         return 0;
@@ -541,6 +581,7 @@ int visitar_salvos(int (*visitar)(const Partida *, void *), void *dados) {
         }
         if (!numero || !carregar_numero(&salva, numero)) continue;
         encontrado = 1;
+        // Sem função de visita, basta confirmar que existe uma partida válida.
         continuar = visitar ? visitar(&salva, dados) : 0;
         liberar(&salva);
         if (!continuar) break;
@@ -615,6 +656,7 @@ static int jogar(Partida *p) {
     int resultado_pc = INVALIDA;
     const char *aviso_pc = NULL;
     const char *falha = "Falha no salvamento automático. O jogo tentará de novo na próxima jogada.";
+    // A cada passagem, conduz o turno do computador, aguarda a confirmação ou lê uma escolha.
     while (!terminou(p)) {
         if (p->vez_computador) {
             resultado_pc = turno_computador(p, falha_ao_salvar ? falha : aviso_pc);
@@ -627,11 +669,13 @@ static int jogar(Partida *p) {
             continue;
         }
         mostrar(p);
+        // Mostra o resultado do computador no início do turno do jogador uma única vez.
         if (resultado_pc >= 0) {
             puts(resultado_pc ? "O computador formou um par! +5 pontos." : "O computador errou. -1 ponto.");
             resultado_pc = INVALIDA;
         }
         if (falha_ao_salvar) puts(falha);
+        // Um par completo espera Enter, inclusive depois de recarregar a partida.
         if (p->segunda) {
             puts("Observe o par e pressione Enter para resolver.");
             escolha = entrada(0);
@@ -654,7 +698,7 @@ static int jogar(Partida *p) {
         puts(p->primeira ? "Escolha a segunda posição." : "Escolha a primeira posição.");
         escolha = entrada(p->linhas * p->colunas);
         if (escolha == MENU || escolha == SAIR) return escolha;
-        /* Valida os limites antes de converter o número em linha e coluna. */
+        // Repete a leitura se a posição estiver fora da matriz, repetida ou já encontrada.
         while (escolha < 1 || escolha > p->linhas*p->colunas ||
                escolha == p->primeira || carta(p,escolha)->encontrada) {
             puts("Posição indisponível. Escolha outra.");
@@ -678,10 +722,12 @@ int main(void) {
     /* Mostra cada mensagem antes de aguardar a próxima tecla no terminal. */
     setvbuf(stdout, NULL, _IONBF, 0);
 #ifdef _WIN32
+    // Configura o terminal do Windows para exibir os acentos em UTF-8.
     system("chcp 65001 > nul");
 #endif
     /* O horário de início fornece a semente do sorteio. */
     srand((unsigned)time(NULL));
+    // Mantém o menu e as partidas disponíveis até o jogador sair.
     while (acao != SAIR) {
         if (acao == MENU) {
             /* Validar o arquivo também evita oferecer a carga de um jogo incompleto. */
@@ -712,6 +758,7 @@ int main(void) {
             mostrar_resultado(&partida);
             if (acao == FINALIZOU) acao = oferecer_salvar_final(&partida);
             if (acao == CONTINUAR) {
+                // Repete as opções finais até o jogador escolher o próximo passo.
                 do {
                     puts("1 - Jogar novamente | M - Menu | S - Sair");
                     acao = entrada(1);
